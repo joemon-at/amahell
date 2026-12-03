@@ -15,27 +15,65 @@
   <script type="text/babel">
     const { useState } = React;
 
-    // Hardcoded first screen: 16 broad, clearly different categories.
-    const ROOT = [
-      { name: "Food & Drink", emoji: "🍎" },
-      { name: "Electronics", emoji: "💻" },
-      { name: "Clothing", emoji: "👕" },
-      { name: "Home & Kitchen", emoji: "🍳" },
-      { name: "Personal Care", emoji: "🧴" },
-      { name: "Pets", emoji: "🐶" },
-      { name: "Sports & Outdoors", emoji: "⛺" },
-      { name: "Toys & Games", emoji: "🧸" },
-      { name: "Books & Media", emoji: "📚" },
-      { name: "Tools & Hardware", emoji: "🔧" },
-      { name: "Garden", emoji: "🌱" },
-      { name: "Office Supplies", emoji: "📎" },
-      { name: "Automotive", emoji: "🚗" },
-      { name: "Baby", emoji: "🍼" },
-      { name: "Health & Medicine", emoji: "💊" },
-      { name: "Travel & Luggage", emoji: "🧳" },
+    // Random everyday products. Each has a hidden category that becomes
+    // the first breadcrumb when the tile is clicked.
+    const POOL = [
+      { name: "Toothbrush", emoji: "🪥", category: "Personal Care" },
+      { name: "Rubber Duck", emoji: "🦆", category: "Toys & Games" },
+      { name: "Coffee Mug", emoji: "☕", category: "Home & Kitchen" },
+      { name: "Running Shoes", emoji: "👟", category: "Clothing" },
+      { name: "Hiking Backpack", emoji: "🎒", category: "Sports & Outdoors" },
+      { name: "Desk Lamp", emoji: "💡", category: "Office Supplies" },
+      { name: "Wireless Earbuds", emoji: "🎧", category: "Electronics" },
+      { name: "Hand Trowel", emoji: "🌱", category: "Garden" },
+      { name: "Cookbook", emoji: "📕", category: "Books & Media" },
+      { name: "Cat Scratcher", emoji: "🐱", category: "Pets" },
+      { name: "Baby Bottle", emoji: "🍼", category: "Baby" },
+      { name: "Jigsaw Puzzle", emoji: "🧩", category: "Toys & Games" },
+      { name: "Wool Socks", emoji: "🧦", category: "Clothing" },
+      { name: "Olive Oil", emoji: "🫒", category: "Food & Drink" },
+      { name: "Screwdriver Set", emoji: "🪛", category: "Tools & Hardware" },
+      { name: "Phone Charger", emoji: "🔌", category: "Electronics" },
+      { name: "Sunscreen", emoji: "🧴", category: "Personal Care" },
+      { name: "Thermometer", emoji: "🌡️", category: "Health & Medicine" },
+      { name: "Suitcase", emoji: "🧳", category: "Travel & Luggage" },
+      { name: "Car Air Freshener", emoji: "🚗", category: "Automotive" },
+      { name: "Frying Pan", emoji: "🍳", category: "Home & Kitchen" },
+      { name: "Yoga Mat", emoji: "🧘", category: "Sports & Outdoors" },
+      { name: "Pet Leash", emoji: "🦮", category: "Pets" },
+      { name: "Bird Feeder", emoji: "🐦", category: "Garden" },
+      { name: "Notebook", emoji: "📓", category: "Office Supplies" },
+      { name: "Board Game", emoji: "🎲", category: "Toys & Games" },
+      { name: "Headphones", emoji: "🎧", category: "Electronics" },
+      { name: "Shampoo", emoji: "🧼", category: "Personal Care" },
+      { name: "Hair Dryer", emoji: "💨", category: "Personal Care" },
+      { name: "Water Bottle", emoji: "💧", category: "Sports & Outdoors" },
+      { name: "Multivitamins", emoji: "💊", category: "Health & Medicine" },
+      { name: "Bandages", emoji: "🩹", category: "Health & Medicine" },
+      { name: "Diapers", emoji: "🩲", category: "Baby" },
+      { name: "Motor Oil", emoji: "🛢️", category: "Automotive" },
+      { name: "Hammer", emoji: "🔨", category: "Tools & Hardware" },
+      { name: "Cereal", emoji: "🥣", category: "Food & Drink" },
+      { name: "Dog Bowl", emoji: "🐕", category: "Pets" },
+      { name: "Winter Gloves", emoji: "🧤", category: "Clothing" },
+      { name: "Notepad Pen", emoji: "🖊️", category: "Office Supplies" },
+      { name: "Flower Pot", emoji: "🪴", category: "Garden" },
+      { name: "Novel", emoji: "📖", category: "Books & Media" },
     ];
 
-    const ROOT_SCREEN = { path: [], items: ROOT, rejected: [] };
+    // Random 16 from the pool, fresh on every start.
+    function randomRoot() {
+      const pool = [...POOL];
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool.slice(0, 16);
+    }
+
+    function makeRootScreen() {
+      return { path: [], items: randomRoot(), rejected: [] };
+    }
 
     const BTN = "rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:hover:bg-white";
     const BTN_PRIMARY = "rounded-lg border border-stone-800 bg-stone-800 px-3 py-1.5 text-sm text-white hover:bg-stone-700 disabled:opacity-40";
@@ -70,12 +108,19 @@
     }
 
     function App() {
-      const [current, setCurrent] = useState(ROOT_SCREEN); // { path, items, rejected }
-      const [history, setHistory] = useState([]);           // previous screens, for Back
+      const [current, setCurrent] = useState(makeRootScreen); // { path, items, rejected }
+      const [history, setHistory] = useState([]);              // previous screens, for Back
       const [loading, setLoading] = useState(false);
-      const [error, setError] = useState(null);             // { message, retry }
-      const [selecting, setSelecting] = useState(false);    // "Found it" mode
-      const [result, setResult] = useState(null);           // { name, emoji, path }
+      const [error, setError] = useState(null);                // { message, retry }
+      const [selecting, setSelecting] = useState(false);       // "Found it" mode
+      const [result, setResult] = useState(null);              // { name, emoji, path }
+
+      // Breadcrumb path for a tile. Starting tiles use their hidden category first.
+      function pathFor(item) {
+        return current.path.length === 0
+          ? [item.category, item.name]
+          : [...current.path, item.name];
+      }
 
       // Loads a new screen. Saves the current one to history on success.
       async function move(path, rejected) {
@@ -95,12 +140,12 @@
 
       function pick(item) {
         if (loading) return;
+        const path = pathFor(item);
         if (selecting) {
-          setResult({ name: item.name, emoji: item.emoji, path: [...current.path, item.name] });
+          setResult({ name: item.name, emoji: item.emoji, path });
           setSelecting(false);
           return;
         }
-        const path = [...current.path, item.name];
         if (path.length > 10) {
           setError({ message: "This is as deep as the finder goes. Try Found it, or Start over.", retry: null });
           return;
@@ -131,7 +176,7 @@
 
       function startOver() {
         if (loading) return;
-        setCurrent(ROOT_SCREEN);
+        setCurrent(makeRootScreen());
         setHistory([]);
         setError(null);
         setSelecting(false);
