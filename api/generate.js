@@ -7,7 +7,7 @@ const USE_PHOTOS = false;
 
 const MODEL = "gemini-3.5-flash-lite";
 const TOTAL = 9;
-const TIER_COUNTS = { close: 5, loose: 2, far: 2 };
+const TIER_COUNTS = { close: 4, loose: 2, far: 3 };
 const MAX_ATTEMPTS = 3;
 
 const SYSTEM = `You generate options for a product-finder game. The user is trying to find a product they have in mind by picking tiles. Most tiles lead toward it. A few are decoys: they must look like they belong in the same list, but they lead the user the wrong way.
@@ -18,13 +18,14 @@ Let L be the last entry in "path". It is the strongest signal. Earlier entries a
 
 Return exactly 9 items in three tiers, with these exact counts: 5 "close", 2 "loose", 2 "far".
 
-- "close" (5 items): the same kind of product as L, or a narrower type or variant of it. Vary them (different types, materials, or users) so the user sees real choices.
+- "close" (4 items): the same kind of product as L, or a narrower type or variant of it. Vary them (different types, materials, or users) so the user sees real choices.
 - "loose" (2 items): a different product from the same shopping area as L. It shares a word, a use, or a shelf with L but is clearly a different thing. Example for L = "Toothbrush": "Dog Brush" (shares "brush", different use) and "Dental Floss" (same aisle, different product).
-- "far" (2 items): a product from a neighboring category that a distracted user could still mistake for L. Prefer one that shares a word, shape, or use with L. Example for L = "Toothbrush": "Cat Food" (a pet item that sits in a similar "care" habit) and "Shower Caddy" (a bathroom item on the same shelf).
+- "far" (3 items): a completely unrelated product. Prefer one that shares a word, shape, or use with L. Example for L = "Toothbrush": "Cat Food" (a pet item that sits in a similar "care" habit) and "Shower Caddy" (a bathroom item on the same shelf).
 
 Rules:
+
 - Every item must be a real, buyable product type that is easy to find a photo of. No jokes, no absurd items, no brand names.
-- Decoys must look like they belong in the same list as the close items. Do not label or hint at tiers in the names.
+- Do not label or hint at tiers in the names.
 - No duplicates. Nothing from "rejected" (case-insensitive). Do not include L itself.
 - Each "name" is 1 to 4 words.
 - Each item has "search": 1 to 3 plain words for a photo of that product (common everyday name, no brand).
