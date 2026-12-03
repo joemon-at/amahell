@@ -61,41 +61,55 @@
       { name: "Novel", emoji: "📖", category: "Books & Media" },
     ];
 
-    // Photo URLs for starting tiles, filled in the background.
+    // Photo URLs for starting tiles: a URL, or null if none was found.
+    // Names not in the cache are still loading.
     const IMAGE_CACHE = {};
 
-    // Random 16 from the pool, fresh on every start.
+    // Random 9 from the pool, fresh on every start. Photos start as "loading"
+    // (undefined) until they arrive, so no emoji shows before the photo.
     function randomRoot() {
       const pool = [...POOL];
       for (let i = pool.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [pool[i], pool[j]] = [pool[j], pool[i]];
       }
-      return pool.slice(0, 16).map((p) => ({ ...p, image: IMAGE_CACHE[p.name] ?? null }));
+      return pool.slice(0, 9).map((p) => ({
+        ...p,
+        image: p.name in IMAGE_CACHE ? IMAGE_CACHE[p.name] : undefined,
+      }));
     }
 
     function makeRootScreen() {
       return { path: [], items: randomRoot(), rejected: [] };
     }
 
-    // Fetch photos for starting tiles without blocking the grid (emoji shows first).
+    // Fetch photos for the starting tiles. Calls onDone with the final list.
     async function fillRootImages(items, onDone) {
       const missing = items.filter((i) => !(i.name in IMAGE_CACHE));
+      const fetched = {};
       if (missing.length) {
         try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 10000);
           const r = await fetch("/api/images", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ queries: missing.map((i) => i.name) }),
+            signal: ctrl.signal,
           });
+          clearTimeout(timer);
           const data = await r.json();
-          if (!r.ok) return;
-          missing.forEach((i, idx) => { IMAGE_CACHE[i.name] = data.images?.[idx] ?? null; });
+          if (!r.ok) throw new Error("bad response");
+          missing.forEach((i, idx) => { fetched[i.name] = data.images?.[idx] ?? null; });
         } catch {
-          return; // keep emoji tiles
+          // Not cached, so a later Back or Start over can try again.
         }
       }
-      onDone(items.map((i) => ({ ...i, image: IMAGE_CACHE[i.name] ?? null })));
+      Object.assign(IMAGE_CACHE, fetched);
+      onDone(items.map((i) => ({
+        ...i,
+        image: i.name in IMAGE_CACHE ? IMAGE_CACHE[i.name] : null,
+      })));
     }
 
     const BTN = "rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:hover:bg-white";
@@ -130,23 +144,46 @@
       return data.items;
     }
 
-    // A tile's picture, or its emoji when there is no photo.
-    function TileArt({ item, large }) {
-      if (item.image) {
+    // A photo, a loading placeholder (image undefined), or the emoji (image null or broken).
+    function Photo({ item, emojiSize }) {
+      const [broken, setBroken] = useState(false);
+      if (item.image === undefined) {
+        return <span className="absolute inset-0 animate-pulse bg-stone-200" aria-hidden="true" />;
+      }
+      if (item.image && !broken) {
         return (
           <img
             src={item.image}
             alt=""
             loading="lazy"
-            onError={(e) => { e.currentTarget.style.display = "none"; }}
-            className={`${large ? "h-64 sm:h-80" : "h-16 sm:h-20"} w-full rounded-md object-cover`}
+            onError={() => setBroken(true)}
+            className="absolute inset-0 h-full w-full object-cover"
           />
         );
       }
       return (
-        <span className={`${large ? "text-7xl" : "text-2xl sm:text-3xl"}`} aria-hidden="true">
+        <span className={`absolute inset-0 flex items-center justify-center bg-stone-100 ${emojiSize}`} aria-hidden="true">
           {item.emoji}
         </span>
+      );
+    }
+
+    function Tile({ item, selecting, disabled, onClick }) {
+      return (
+        <button
+          onClick={onClick}
+          disabled={disabled}
+          className={`relative aspect-square overflow-hidden rounded-xl border bg-stone-100 shadow-sm disabled:cursor-wait ${
+            selecting
+              ? "border-amber-300 ring-2 ring-amber-300 hover:ring-amber-500"
+              : "border-stone-200 hover:border-stone-400 hover:shadow"
+          }`}
+        >
+          <Photo item={item} emojiSize="text-4xl sm:text-5xl" />
+          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 pb-2 pt-8 text-left text-xs font-medium leading-tight text-white sm:text-sm">
+            {item.name}
+          </span>
+        </button>
       );
     }
 
@@ -197,7 +234,7 @@
       }
 
       function pick(item) {
-        if (loading) return;
+        if (loading || item.image === undefined) return;
         const path = pathFor(item);
         if (selecting) {
           setResult({ name: item.name, emoji: item.emoji, image: item.image, path });
@@ -221,9 +258,11 @@
       // Restore the previous screen from memory. No API call.
       function back() {
         if (loading || history.length === 0 || selecting) return;
-        setCurrent(history[history.length - 1]);
+        const prev = history[history.length - 1];
+        setCurrent(prev);
         setHistory(history.slice(0, -1));
         setError(null);
+        if (prev.path.length === 0) refreshRootImages(prev.items);
       }
 
       function toggleFound() {
@@ -259,9 +298,9 @@
             </nav>
 
             {result ? (
-              <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center shadow-sm">
-                <div className="flex justify-center">
-                  <TileArt item={result} large />
+              <div className="rounded-2xl border border-stone-200 bg-white p-6 text-center shadow-sm sm:p-8">
+                <div className="relative mx-auto h-64 w-full overflow-hidden rounded-xl bg-stone-100 sm:h-80">
+                  <Photo item={result} emojiSize="text-7xl" />
                 </div>
                 <p className="mt-4 text-sm text-stone-500">Your product</p>
                 <h1 className="mt-1 text-2xl font-semibold text-stone-800">{result.name}</h1>
@@ -304,25 +343,21 @@
                 )}
 
                 <div className="relative">
-                  <div className={`grid grid-cols-4 gap-2 transition-opacity sm:gap-3 ${loading ? "pointer-events-none opacity-50" : ""}`}>
+                  <div className={`grid grid-cols-3 gap-2 transition-opacity sm:gap-3 ${loading ? "pointer-events-none opacity-50" : ""}`}>
                     {current.items.map((item, i) => (
-                      <button
+                      <Tile
                         key={`${i}-${item.name}`}
+                        item={item}
+                        selecting={selecting}
+                        disabled={loading || item.image === undefined}
                         onClick={() => pick(item)}
-                        disabled={loading}
-                        className={`flex aspect-square flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border bg-white p-2 text-center shadow-sm disabled:cursor-wait ${
-                          selecting
-                            ? "border-amber-300 ring-2 ring-amber-300 hover:ring-amber-500"
-                            : "border-stone-200 hover:border-stone-400 hover:shadow"
-                        }`}
-                      >
-                        <TileArt item={item} />
-                        <span className="text-xs leading-tight text-stone-700 sm:text-sm">{item.name}</span>
-                      </button>
+                      />
                     ))}
                   </div>
                   {loading && <p className="mt-3 text-center text-sm text-stone-500">Loading…</p>}
                 </div>
+
+                <p className="mt-6 text-center text-xs text-stone-400">Photos from Pexels</p>
               </>
             )}
           </div>
