@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Product Finder</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.25.6/babel.min.js"></script>
+  <style>
+    :root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  </style>
+</head>
+<body class="bg-stone-50">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    // Hardcoded first screen: 16 broad, clearly different categories.
+    const ROOT = [
+      { name: "Food & Drink", emoji: "🍎" },
+      { name: "Electronics", emoji: "💻" },
+      { name: "Clothing", emoji: "👕" },
+      { name: "Home & Kitchen", emoji: "🍳" },
+      { name: "Personal Care", emoji: "🧴" },
+      { name: "Pets", emoji: "🐶" },
+      { name: "Sports & Outdoors", emoji: "⛺" },
+      { name: "Toys & Games", emoji: "🧸" },
+      { name: "Books & Media", emoji: "📚" },
+      { name: "Tools & Hardware", emoji: "🔧" },
+      { name: "Garden", emoji: "🌱" },
+      { name: "Office Supplies", emoji: "📎" },
+      { name: "Automotive", emoji: "🚗" },
+      { name: "Baby", emoji: "🍼" },
+      { name: "Health & Medicine", emoji: "💊" },
+      { name: "Travel & Luggage", emoji: "🧳" },
+    ];
+
+    // FAKE generator. Stands in for the Gemini server function (stage 2).
+    function fakeGenerate(path) {
+      const last = path[path.length - 1];
+      return Array.from({ length: 16 }, (_, i) => ({
+        name: `${last} ${i + 1}`,
+        emoji: "✨",
+      }));
+    }
+
+    function App() {
+      const [path, setPath] = useState([]);
+      const [items, setItems] = useState(ROOT);
+      const [loading, setLoading] = useState(false);
+
+      function pick(item) {
+        if (loading) return;
+        const nextPath = [...path, item.name];
+        setLoading(true);
+        // Simulated network delay so the loading state can be tested.
+        setTimeout(() => {
+          setPath(nextPath);
+          setItems(fakeGenerate(nextPath));
+          setLoading(false);
+        }, 600);
+      }
+
+      function startOver() {
+        if (loading) return;
+        setPath([]);
+        setItems(ROOT);
+      }
+
+      return (
+        <main className="min-h-screen bg-stone-50 px-3 py-6 sm:px-6">
+          <div className="mx-auto max-w-2xl">
+            <header className="mb-4 flex items-center justify-between gap-3">
+              <nav aria-label="Path" className="flex flex-wrap items-center gap-1 text-sm text-stone-500">
+                <span>All</span>
+                {path.map((p, i) => (
+                  <span key={i} className="flex items-center gap-1">
+                    <span aria-hidden="true">›</span>
+                    <span className={i === path.length - 1 ? "font-semibold text-stone-800" : ""}>{p}</span>
+                  </span>
+                ))}
+              </nav>
+              <button
+                onClick={startOver}
+                disabled={loading || path.length === 0}
+                className="shrink-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-700 hover:bg-stone-100 disabled:opacity-40"
+              >
+                Start over
+              </button>
+            </header>
+
+            <div className="relative">
+              <div className={`grid grid-cols-4 gap-2 transition-opacity sm:gap-3 ${loading ? "pointer-events-none opacity-50" : ""}`}>
+                {items.map((item, i) => (
+                  <button
+                    key={`${i}-${item.name}`}
+                    onClick={() => pick(item)}
+                    disabled={loading}
+                    className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-stone-200 bg-white p-2 text-center shadow-sm hover:border-stone-400 hover:shadow disabled:cursor-wait"
+                  >
+                    <span className="text-2xl sm:text-4xl" aria-hidden="true">{item.emoji}</span>
+                    <span className="text-xs leading-tight text-stone-700 sm:text-sm">{item.name}</span>
+                  </button>
+                ))}
+              </div>
+              {loading && <p className="mt-3 text-center text-sm text-stone-500">Loading…</p>}
+            </div>
+          </div>
+        </main>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
