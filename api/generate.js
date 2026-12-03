@@ -1,8 +1,11 @@
 // Vercel serverless function: POST /api/generate
 // Request:  { "path": ["Personal Care", "Toothbrush"], "rejected": ["..."] }
-// Response: { "items": [ { "name", "emoji", "image" } ] }  // exactly 9; image is null only if no photo was found
+// Response: { "items": [ { "name", "emoji", "image" } ] }  // exactly 9; image is null when photos are off
 
 import { findImage } from "../lib/images.js";
+
+// Set to true to look up real photos. false = emoji only.
+const USE_PHOTOS = false;
 
 const MODEL = "gemini-3.5-flash-lite";
 const TOTAL = 9;
@@ -161,8 +164,10 @@ export default async function handler(req, res) {
         lastProblem = problem;
         continue;
       }
-      const images = await Promise.all(items.map(photoFor));
-      const missing = images.filter((u) => !u).length;
+      const images = USE_PHOTOS
+        ? await Promise.all(items.map(photoFor))
+        : items.map(() => null);
+      const missing = USE_PHOTOS ? images.filter((u) => !u).length : 0;
       if (!best || missing < best.missing) best = { items, images, missing };
       if (missing === 0) break;
       lastProblem = `${missing} items without photos`;
