@@ -2,8 +2,6 @@
 // Request:  { "path": ["Personal Care", "Toothbrush"], "rejected": ["..."] }
 // Response: { "items": [ { "name", "emoji", "image" } ] }  // exactly 9; image is null when photos are off
 
-import { findImage } from "../lib/images.js";
-
 // Set to true to look up real photos. false = emoji only.
 const USE_PHOTOS = false;
 
@@ -134,11 +132,13 @@ async function generate(path, rejected) {
 }
 
 // Photo for one item: try its search term, then its plain name.
+// The photo code is loaded only when photos are on.
 async function photoFor(item) {
+  const { findImage } = await import("../lib/images.js");
   return (await findImage(item.search)) ?? (await findImage(item.name));
 }
 
-export default async function handler(req, res) {
+async function handle(req, res) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -146,7 +146,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Invalid request" });
   }
   if (!process.env.GEMINI_API_KEY) {
-    return res.status(500).json({ error: "Server is not configured" });
+    return res.status(500).json({ error: "Server is not configured: GEMINI_API_KEY is missing" });
   }
 
   const path = req.body.path;
@@ -181,7 +181,7 @@ export default async function handler(req, res) {
 
   if (!best) {
     console.error("generate failed:", lastProblem);
-    return res.status(502).json({ error: "Could not generate options. Please retry." });
+    return res.status(502).json({ error: `Could not generate options (${lastProblem}). Please retry.` });
   }
 
   if (best.missing > 0) console.warn(`returning ${best.missing} items without photos`);
@@ -193,4 +193,13 @@ export default async function handler(req, res) {
       image: best.images[idx] ?? null,
     })),
   });
+}
+
+export default async function handler(req, res) {
+  try {
+    return await handle(req, res);
+  } catch (e) {
+    console.error("unexpected error:", e);
+    return res.status(500).json({ error: `Server error: ${e.message}` });
+  }
 }
