@@ -8,9 +8,6 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.25.6/babel.min.js"></script>
-  <style>
-    :root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
-  </style>
 </head>
 <body class="bg-stone-50">
   <div id="root"></div>
@@ -38,76 +35,189 @@
       { name: "Travel & Luggage", emoji: "🧳" },
     ];
 
-    // FAKE generator. Stands in for the Gemini server function (stage 2).
-    function fakeGenerate(path) {
-      const last = path[path.length - 1];
-      return Array.from({ length: 16 }, (_, i) => ({
-        name: `${last} ${i + 1}`,
-        emoji: "✨",
-      }));
+    const ROOT_SCREEN = { path: [], items: ROOT, rejected: [] };
+
+    const BTN = "rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:hover:bg-white";
+    const BTN_PRIMARY = "rounded-lg border border-stone-800 bg-stone-800 px-3 py-1.5 text-sm text-white hover:bg-stone-700 disabled:opacity-40";
+
+    // Dedupe case-insensitively and keep the most recent 200 (server limit).
+    function mergeRejected(list) {
+      const seen = new Map();
+      for (const n of list) seen.set(n.toLowerCase(), n);
+      return [...seen.values()].slice(-200);
+    }
+
+    async function fetchItems(path, rejected) {
+      let r;
+      try {
+        r = await fetch("/api/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path, rejected }),
+        });
+      } catch {
+        throw new Error("Couldn't reach the server. Check your connection and retry.");
+      }
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        throw new Error(
+          r.status === 429
+            ? "Too many requests. Wait a moment, then retry."
+            : data.error || `Request failed (${r.status}).`
+        );
+      }
+      return data.items;
     }
 
     function App() {
-      const [path, setPath] = useState([]);
-      const [items, setItems] = useState(ROOT);
+      const [current, setCurrent] = useState(ROOT_SCREEN); // { path, items, rejected }
+      const [history, setHistory] = useState([]);           // previous screens, for Back
       const [loading, setLoading] = useState(false);
+      const [error, setError] = useState(null);             // { message, retry }
+      const [selecting, setSelecting] = useState(false);    // "Found it" mode
+      const [result, setResult] = useState(null);           // { name, emoji, path }
+
+      // Loads a new screen. Saves the current one to history on success.
+      async function move(path, rejected) {
+        if (loading) return;
+        setLoading(true);
+        setError(null);
+        try {
+          const items = await fetchItems(path, rejected);
+          setHistory((h) => [...h, current]);
+          setCurrent({ path, items, rejected });
+        } catch (e) {
+          setError({ message: e.message, retry: () => move(path, rejected) });
+        } finally {
+          setLoading(false);
+        }
+      }
 
       function pick(item) {
         if (loading) return;
-        const nextPath = [...path, item.name];
-        setLoading(true);
-        // Simulated network delay so the loading state can be tested.
-        setTimeout(() => {
-          setPath(nextPath);
-          setItems(fakeGenerate(nextPath));
-          setLoading(false);
-        }, 600);
+        if (selecting) {
+          setResult({ name: item.name, emoji: item.emoji, path: [...current.path, item.name] });
+          setSelecting(false);
+          return;
+        }
+        const path = [...current.path, item.name];
+        if (path.length > 10) {
+          setError({ message: "This is as deep as the finder goes. Try Found it, or Start over.", retry: null });
+          return;
+        }
+        move(path, []);
+      }
+
+      // Regenerate at the same level, excluding everything shown so far here.
+      function none() {
+        if (loading || current.path.length === 0 || selecting) return;
+        const shown = current.items.map((i) => i.name);
+        move(current.path, mergeRejected([...current.rejected, ...shown]));
+      }
+
+      // Restore the previous screen from memory. No API call.
+      function back() {
+        if (loading || history.length === 0 || selecting) return;
+        setCurrent(history[history.length - 1]);
+        setHistory(history.slice(0, -1));
+        setError(null);
+      }
+
+      function toggleFound() {
+        if (loading) return;
+        setSelecting((s) => !s);
+        setError(null);
       }
 
       function startOver() {
         if (loading) return;
-        setPath([]);
-        setItems(ROOT);
+        setCurrent(ROOT_SCREEN);
+        setHistory([]);
+        setError(null);
+        setSelecting(false);
+        setResult(null);
       }
+
+      const crumbs = result ? result.path : current.path;
 
       return (
         <main className="min-h-screen bg-stone-50 px-3 py-6 sm:px-6">
           <div className="mx-auto max-w-2xl">
-            <header className="mb-4 flex items-center justify-between gap-3">
-              <nav aria-label="Path" className="flex flex-wrap items-center gap-1 text-sm text-stone-500">
-                <span>All</span>
-                {path.map((p, i) => (
-                  <span key={i} className="flex items-center gap-1">
-                    <span aria-hidden="true">›</span>
-                    <span className={i === path.length - 1 ? "font-semibold text-stone-800" : ""}>{p}</span>
-                  </span>
-                ))}
-              </nav>
-              <button
-                onClick={startOver}
-                disabled={loading || path.length === 0}
-                className="shrink-0 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-700 hover:bg-stone-100 disabled:opacity-40"
-              >
-                Start over
-              </button>
-            </header>
+            <nav aria-label="Path" className="mb-4 flex flex-wrap items-center gap-1 text-sm text-stone-500">
+              <span>All</span>
+              {crumbs.map((p, i) => (
+                <span key={i} className="flex items-center gap-1">
+                  <span aria-hidden="true">›</span>
+                  <span className={i === crumbs.length - 1 ? "font-semibold text-stone-800" : ""}>{p}</span>
+                </span>
+              ))}
+            </nav>
 
-            <div className="relative">
-              <div className={`grid grid-cols-4 gap-2 transition-opacity sm:gap-3 ${loading ? "pointer-events-none opacity-50" : ""}`}>
-                {items.map((item, i) => (
-                  <button
-                    key={`${i}-${item.name}`}
-                    onClick={() => pick(item)}
-                    disabled={loading}
-                    className="flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border border-stone-200 bg-white p-2 text-center shadow-sm hover:border-stone-400 hover:shadow disabled:cursor-wait"
-                  >
-                    <span className="text-2xl sm:text-4xl" aria-hidden="true">{item.emoji}</span>
-                    <span className="text-xs leading-tight text-stone-700 sm:text-sm">{item.name}</span>
-                  </button>
-                ))}
+            {result ? (
+              <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center shadow-sm">
+                <div className="text-6xl" aria-hidden="true">{result.emoji}</div>
+                <p className="mt-4 text-sm text-stone-500">Your product</p>
+                <h1 className="mt-1 text-2xl font-semibold text-stone-800">{result.name}</h1>
+                <div className="mt-6 flex justify-center gap-2">
+                  <button onClick={() => setResult(null)} className={BTN}>Back</button>
+                  <button onClick={startOver} className={BTN}>Start over</button>
+                </div>
               </div>
-              {loading && <p className="mt-3 text-center text-sm text-stone-500">Loading…</p>}
-            </div>
+            ) : (
+              <>
+                <div className="mb-3 flex flex-wrap gap-2">
+                  <button onClick={toggleFound} disabled={loading} className={selecting ? BTN : BTN_PRIMARY}>
+                    {selecting ? "Cancel" : "Found it"}
+                  </button>
+                  <button onClick={none} disabled={loading || current.path.length === 0 || selecting} className={BTN}>
+                    None of these
+                  </button>
+                  <button onClick={back} disabled={loading || history.length === 0 || selecting} className={BTN}>
+                    Back
+                  </button>
+                  <button onClick={startOver} disabled={loading} className={BTN}>
+                    Start over
+                  </button>
+                </div>
+
+                {selecting && (
+                  <p className="mb-3 text-sm text-amber-700">Tap the product you're looking for.</p>
+                )}
+
+                {error && (
+                  <div role="alert" className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                    <span>{error.message}</span>
+                    <div className="flex shrink-0 gap-2">
+                      {error.retry && (
+                        <button onClick={error.retry} disabled={loading} className={BTN}>Retry</button>
+                      )}
+                      <button onClick={() => setError(null)} className={BTN}>Dismiss</button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="relative">
+                  <div className={`grid grid-cols-4 gap-2 transition-opacity sm:gap-3 ${loading ? "pointer-events-none opacity-50" : ""}`}>
+                    {current.items.map((item, i) => (
+                      <button
+                        key={`${i}-${item.name}`}
+                        onClick={() => pick(item)}
+                        disabled={loading}
+                        className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border bg-white p-2 text-center shadow-sm disabled:cursor-wait ${
+                          selecting
+                            ? "border-amber-300 ring-2 ring-amber-300 hover:ring-amber-500"
+                            : "border-stone-200 hover:border-stone-400 hover:shadow"
+                        }`}
+                      >
+                        <span className="text-2xl sm:text-4xl" aria-hidden="true">{item.emoji}</span>
+                        <span className="text-xs leading-tight text-stone-700 sm:text-sm">{item.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {loading && <p className="mt-3 text-center text-sm text-stone-500">Loading…</p>}
+                </div>
+              </>
+            )}
           </div>
         </main>
       );
