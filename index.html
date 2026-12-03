@@ -13,7 +13,7 @@
   <div id="root"></div>
 
   <script type="text/babel">
-    const { useState } = React;
+    const { useState, useEffect } = React;
 
     // Random everyday products. Each has a hidden category that becomes
     // the first breadcrumb when the tile is clicked.
@@ -61,6 +61,9 @@
       { name: "Novel", emoji: "📖", category: "Books & Media" },
     ];
 
+    // Photo URLs for starting tiles, filled in the background.
+    const IMAGE_CACHE = {};
+
     // Random 16 from the pool, fresh on every start.
     function randomRoot() {
       const pool = [...POOL];
@@ -68,11 +71,31 @@
         const j = Math.floor(Math.random() * (i + 1));
         [pool[i], pool[j]] = [pool[j], pool[i]];
       }
-      return pool.slice(0, 16);
+      return pool.slice(0, 16).map((p) => ({ ...p, image: IMAGE_CACHE[p.name] ?? null }));
     }
 
     function makeRootScreen() {
       return { path: [], items: randomRoot(), rejected: [] };
+    }
+
+    // Fetch photos for starting tiles without blocking the grid (emoji shows first).
+    async function fillRootImages(items, onDone) {
+      const missing = items.filter((i) => !(i.name in IMAGE_CACHE));
+      if (missing.length) {
+        try {
+          const r = await fetch("/api/images", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ queries: missing.map((i) => i.name) }),
+          });
+          const data = await r.json();
+          if (!r.ok) return;
+          missing.forEach((i, idx) => { IMAGE_CACHE[i.name] = data.images?.[idx] ?? null; });
+        } catch {
+          return; // keep emoji tiles
+        }
+      }
+      onDone(items.map((i) => ({ ...i, image: IMAGE_CACHE[i.name] ?? null })));
     }
 
     const BTN = "rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-700 hover:bg-stone-100 disabled:opacity-40 disabled:hover:bg-white";
@@ -107,13 +130,48 @@
       return data.items;
     }
 
+    // A tile's picture, or its emoji when there is no photo.
+    function TileArt({ item, large }) {
+      if (item.image) {
+        return (
+          <img
+            src={item.image}
+            alt=""
+            loading="lazy"
+            onError={(e) => { e.currentTarget.style.display = "none"; }}
+            className={`${large ? "h-64 sm:h-80" : "h-16 sm:h-20"} w-full rounded-md object-cover`}
+          />
+        );
+      }
+      return (
+        <span className={`${large ? "text-7xl" : "text-2xl sm:text-3xl"}`} aria-hidden="true">
+          {item.emoji}
+        </span>
+      );
+    }
+
     function App() {
       const [current, setCurrent] = useState(makeRootScreen); // { path, items, rejected }
       const [history, setHistory] = useState([]);              // previous screens, for Back
       const [loading, setLoading] = useState(false);
       const [error, setError] = useState(null);                // { message, retry }
       const [selecting, setSelecting] = useState(false);       // "Found it" mode
-      const [result, setResult] = useState(null);              // { name, emoji, path }
+      const [result, setResult] = useState(null);              // { name, emoji, image, path }
+
+      function refreshRootImages(items) {
+        const names = items.map((i) => i.name).join("|");
+        fillRootImages(items, (withImages) => {
+          setCurrent((c) =>
+            c.path.length === 0 && c.items.map((i) => i.name).join("|") === names
+              ? { ...c, items: withImages }
+              : c
+          );
+        });
+      }
+
+      useEffect(() => {
+        refreshRootImages(current.items);
+      }, []);
 
       // Breadcrumb path for a tile. Starting tiles use their hidden category first.
       function pathFor(item) {
@@ -142,7 +200,7 @@
         if (loading) return;
         const path = pathFor(item);
         if (selecting) {
-          setResult({ name: item.name, emoji: item.emoji, path });
+          setResult({ name: item.name, emoji: item.emoji, image: item.image, path });
           setSelecting(false);
           return;
         }
@@ -176,11 +234,13 @@
 
       function startOver() {
         if (loading) return;
-        setCurrent(makeRootScreen());
+        const screen = makeRootScreen();
+        setCurrent(screen);
         setHistory([]);
         setError(null);
         setSelecting(false);
         setResult(null);
+        refreshRootImages(screen.items);
       }
 
       const crumbs = result ? result.path : current.path;
@@ -200,7 +260,9 @@
 
             {result ? (
               <div className="rounded-2xl border border-stone-200 bg-white p-8 text-center shadow-sm">
-                <div className="text-6xl" aria-hidden="true">{result.emoji}</div>
+                <div className="flex justify-center">
+                  <TileArt item={result} large />
+                </div>
                 <p className="mt-4 text-sm text-stone-500">Your product</p>
                 <h1 className="mt-1 text-2xl font-semibold text-stone-800">{result.name}</h1>
                 <div className="mt-6 flex justify-center gap-2">
@@ -248,13 +310,13 @@
                         key={`${i}-${item.name}`}
                         onClick={() => pick(item)}
                         disabled={loading}
-                        className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border bg-white p-2 text-center shadow-sm disabled:cursor-wait ${
+                        className={`flex aspect-square flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border bg-white p-2 text-center shadow-sm disabled:cursor-wait ${
                           selecting
                             ? "border-amber-300 ring-2 ring-amber-300 hover:ring-amber-500"
                             : "border-stone-200 hover:border-stone-400 hover:shadow"
                         }`}
                       >
-                        <span className="text-2xl sm:text-4xl" aria-hidden="true">{item.emoji}</span>
+                        <TileArt item={item} />
                         <span className="text-xs leading-tight text-stone-700 sm:text-sm">{item.name}</span>
                       </button>
                     ))}
