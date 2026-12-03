@@ -15,6 +15,10 @@
   <script type="text/babel">
     const { useState, useEffect } = React;
 
+    // Set to true to show real photos (needs the server's photo lookup on too).
+    // false = emoji only.
+    const USE_PHOTOS = false;
+
     // Random everyday products. Each has a hidden category that becomes
     // the first breadcrumb when the tile is clicked.
     const POOL = [
@@ -87,7 +91,11 @@
     function makeRootScreen() {
       const candidates = shuffled(POOL).slice(0, 16).map((p) => ({
         ...p,
-        image: p.name in IMAGE_CACHE ? IMAGE_CACHE[p.name] : undefined,
+        image: !USE_PHOTOS
+          ? null
+          : p.name in IMAGE_CACHE
+            ? IMAGE_CACHE[p.name]
+            : undefined,
       }));
       const ready = candidates.every((c) => c.image !== undefined);
       return {
@@ -212,6 +220,7 @@
       const [result, setResult] = useState(null);              // { name, emoji, image, path }
 
       function refreshRootImages(candidates, rootId) {
+        if (!USE_PHOTOS) return; // emoji only: nothing to fetch
         fillRootImages(candidates, (withImages) => {
           setCurrent((c) =>
             c.path.length === 0 && c.rootId === rootId
@@ -372,7 +381,9 @@
                   {loading && <p className="mt-3 text-center text-sm text-stone-500">Loading…</p>}
                 </div>
 
-                <p className="mt-6 text-center text-xs text-stone-400">Photos from Wikimedia Commons and Wikipedia</p>
+                {USE_PHOTOS && (
+                  <p className="mt-6 text-center text-xs text-stone-400">Photos from Wikimedia Commons and Wikipedia</p>
+                )}
               </>
             )}
           </div>
