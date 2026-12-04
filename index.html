@@ -3,32 +3,192 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Alpha Pack Shopping Experience</title>
+  <title>Product Finder — Alpha Pack Shopping Experience</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.25.6/babel.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #171714;
-      color: #ffffff;
-      overflow-x: hidden;
+    :root {
+      /* Exact colors extracted from /public/front_page.svg and /public/found_page.svg */
+      --bg-front-edge: #B7CE4E;
+      --bg-front-olive: #3C3F24;
+      --bg-front-top: #23231C;
+      --bg-front-mid: #1E1D1B;
+      --bg-front-deep: #1B1A1A;
+      --bg-front-glow: #F2D605;
+
+      --bg-found-top: #1C1A1A;
+      --bg-found-bottom: #F2D605;
+      --surface-dark-btn: #1C1B1A;
+
+      --tile-top: #FFEE00;
+      --tile-bottom: #DDB00B;
+      --tile-border: #FFFFFF;
+
+      --accent-yellow: #F9E302;
+      --pill-border: #FFE40B;
+      --avatar-bg: #FAE37D;
+      --text-light: #FFFFFF;
+      --text-dark: #1B1A1A;
+
+      --font-pixel: "Silkscreen", ui-monospace, monospace;
+      --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-front-deep);
+      color: var(--text-light);
+      min-height: 100%;
+    }
+
+    .bg-front-screen {
+      background: linear-gradient(
+        180deg,
+        var(--bg-front-top) 0%,
+        var(--bg-front-mid) 26%,
+        var(--bg-front-deep) 92%,
+        var(--bg-front-glow) 100%
+      );
+    }
+
+    .bg-found-screen {
+      background: linear-gradient(
+        180deg,
+        var(--bg-found-top) 0%,
+        var(--bg-found-top) 18%,
+        var(--bg-found-bottom) 100%
+      );
+    }
+
     .font-pixel {
-      font-family: 'Press Start 2P', monospace;
+      font-family: var(--font-pixel);
+    }
+
+    .product-tile {
+      background: linear-gradient(180deg, var(--tile-top) 0%, var(--tile-bottom) 100%);
+      border: 3px solid var(--tile-border);
+      border-radius: 12px;
+      color: var(--text-dark);
+      transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+    }
+
+    .product-tile:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(242, 214, 5, 0.28);
+    }
+
+    .product-tile:focus-visible,
+    .pill-btn:focus-visible,
+    .dark-cta-btn:focus-visible,
+    .next-customer-btn:focus-visible {
+      outline: 3px solid var(--accent-yellow);
+      outline-offset: 3px;
+    }
+
+    .product-tile.selecting-mode {
+      box-shadow: 0 0 0 3px var(--accent-yellow), 0 0 22px rgba(249, 227, 2, 0.45);
+    }
+
+    .pill-btn {
+      border: 1.5px solid var(--pill-border);
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-light);
+      font-weight: 600;
       letter-spacing: 0.04em;
+      text-transform: uppercase;
+      transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
     }
-    .front-bg {
-      background:
-        radial-gradient(ellipse 90% 28% at 50% 102%, rgba(235, 196, 0, 0.42) 0%, rgba(168, 138, 0, 0.14) 55%, rgba(23, 23, 20, 0) 100%),
-        #171714;
+
+    .pill-btn:hover:not(:disabled) {
+      background: rgba(255, 228, 11, 0.18);
     }
-    .found-bg {
-      background: linear-gradient(180deg, #171714 0%, #3b3508 26%, #7d6d04 56%, #c8ad00 82%, #ebd100 100%);
+
+    .pill-btn.active {
+      background: var(--accent-yellow);
+      color: var(--text-dark);
+      border-color: var(--accent-yellow);
+    }
+
+    .pill-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .dark-cta-btn {
+      background-color: var(--surface-dark-btn);
+      color: var(--text-light);
+      border-radius: 15px;
+      transition: transform 120ms ease, background-color 120ms ease;
+    }
+
+    .dark-cta-btn:hover {
+      background-color: #2b2928;
+      transform: translateY(-1px);
+    }
+
+    .next-customer-btn {
+      background-color: var(--surface-dark-btn);
+      color: var(--accent-yellow);
+      border: 3px solid var(--tile-border);
+      border-radius: 13px;
+      font-family: var(--font-pixel);
+      transition: transform 120ms ease, background-color 120ms ease;
+    }
+
+    .next-customer-btn:hover:not(:disabled) {
+      background-color: #2b2928;
+      transform: translateY(-1px);
+    }
+
+    .next-customer-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .svg-brand-crop {
+      position: relative;
+      width: 240px;
+      height: 84px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 640px) {
+      .svg-brand-crop {
+        width: 320px;
+        height: 112px;
+      }
+    }
+
+    .svg-brand-crop img {
+      position: absolute;
+      max-width: none;
+      width: 323%;
+      height: auto;
+      left: -14.5%;
+      top: -31%;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .avatar-frame {
+      background-color: var(--avatar-bg);
+    }
+
+    .avatar-sheet-img {
+      position: absolute;
+      max-width: none;
+      image-rendering: pixelated;
+      pointer-events: none;
+      user-select: none;
     }
   </style>
 </head>
@@ -38,211 +198,101 @@
   <script type="text/babel">
     const { useState, useEffect } = React;
 
-    // Set to true to show real photos (needs the server's photo lookup on too).
-    // false = emoji / clean tile label.
-    const USE_PHOTOS = false;
+    // =========================================================================
+    // Sprite Sheet & Amazon Configuration
+    // =========================================================================
+    const SHEET_URL = "/characters.svg";
+    const SHEET_COLS = 3;
+    const SHEET_ROWS = 2;
+    const FRAME_W = 542 / 3;
+    const FRAME_H = 325 / 2;
 
-    const POOL = [
-      { name: "Toothbrush", emoji: "🪥", category: "Personal Care" },
-      { name: "Rubber Duck", emoji: "🦆", category: "Toys & Games" },
-      { name: "Coffee Mug", emoji: "☕", category: "Home & Kitchen" },
-      { name: "Running Shoes", emoji: "👟", category: "Clothing" },
-      { name: "Hiking Backpack", emoji: "🎒", category: "Sports & Outdoors" },
-      { name: "Desk Lamp", emoji: "💡", category: "Office Supplies" },
-      { name: "Wireless Earbuds", emoji: "🎧", category: "Electronics" },
-      { name: "Hand Trowel", emoji: "🌱", category: "Garden" },
-      { name: "Cookbook", emoji: "📕", category: "Books & Media" },
-      { name: "Cat Scratcher", emoji: "🐱", category: "Pets" },
-      { name: "Baby Bottle", emoji: "🍼", category: "Baby" },
-      { name: "Jigsaw Puzzle", emoji: "🧩", category: "Toys & Games" },
-      { name: "Wool Socks", emoji: "🧦", category: "Clothing" },
-      { name: "Olive Oil", emoji: "🫒", category: "Food & Drink" },
-      { name: "Screwdriver Set", emoji: "🪛", category: "Tools & Hardware" },
-      { name: "Phone Charger", emoji: "🔌", category: "Electronics" },
-      { name: "Sunscreen", emoji: "🧴", category: "Personal Care" },
-      { name: "Thermometer", emoji: "🌡️", category: "Health & Medicine" },
-      { name: "Suitcase", emoji: "🧳", category: "Travel & Luggage" },
-      { name: "Car Air Freshener", emoji: "🚗", category: "Automotive" },
-      { name: "Frying Pan", emoji: "🍳", category: "Home & Kitchen" },
-      { name: "Yoga Mat", emoji: "🧘", category: "Sports & Outdoors" },
-      { name: "Pet Leash", emoji: "🦮", category: "Pets" },
-      { name: "Bird Feeder", emoji: "🐦", category: "Garden" },
-      { name: "Notebook", emoji: "📓", category: "Office Supplies" },
-      { name: "Board Game", emoji: "🎲", category: "Toys & Games" },
-      { name: "Headphones", emoji: "🎧", category: "Electronics" },
-      { name: "Shampoo", emoji: "🧼", category: "Personal Care" },
-      { name: "Hair Dryer", emoji: "💨", category: "Personal Care" },
-      { name: "Water Bottle", emoji: "💧", category: "Sports & Outdoors" },
-      { name: "Multivitamins", emoji: "💊", category: "Health & Medicine" },
-      { name: "Bandages", emoji: "🩹", category: "Health & Medicine" },
-      { name: "Diapers", emoji: "🩲", category: "Baby" },
-      { name: "Motor Oil", emoji: "🛢️", category: "Automotive" },
-      { name: "Hammer", emoji: "🔨", category: "Tools & Hardware" },
-      { name: "Cereal", emoji: "🥣", category: "Food & Drink" },
-      { name: "Dog Bowl", emoji: "🐕", category: "Pets" },
-      { name: "Winter Gloves", emoji: "🧤", category: "Clothing" },
-      { name: "Notepad Pen", emoji: "🖊️", category: "Office Supplies" },
-      { name: "Flower Pot", emoji: "🪴", category: "Garden" },
-      { name: "Novel", emoji: "📖", category: "Books & Media" },
+    const AVATAR_NAMES = [
+      "Joe",
+      "Adhitha",
+      "Merin",
+      "Bharath",
+      "Dakshita",
+      "Melwin",
     ];
+    const TOTAL_AVATARS = AVATAR_NAMES.length;
 
-    const IMAGE_CACHE = {};
+    const AMAZON_DOMAIN = "www.amazon.com";
+    const AMAZON_TAG = "";
 
-    // Pixel characters from characters.svg (grid: 16x14 pixels)
-    const CHARACTERS = [
-      { id: "blonde-red", shirt: "#dc2626", hair: "#fde047", bear: false, bangShift: 0 },
-      { id: "boy-blue", shirt: "#38bdf8", hair: "#713f12", bear: false, bangShift: 0 },
-      { id: "bear-hoodie", shirt: "#78350f", hair: "#78350f", bear: true, bangShift: 0 },
-      { id: "boy-yellow", shirt: "#facc15", hair: "#713f12", bear: false, bangShift: 0 },
-      { id: "blonde-pink", shirt: "#f472b6", hair: "#fde047", bear: false, bangShift: 0 },
-      { id: "boy-green", shirt: "#22c55e", hair: "#713f12", bear: false, bangShift: 1 },
-    ];
+    // =========================================================================
+    // 60-Tag Category Vocabulary (3 tags per product, no static pool)
+    // =========================================================================
+    const TAGS = [
+  "Hygiene",
+  "Toiletries",
+  "Personal Care",
+  "Kitchen",
+  "Appliances",
+  "Baby",
+  "Pets",
+  "Garden",
+  "Outdoors",
+  "Fitness",
+  "Sports",
+  "Electronics",
+  "Audio",
+  "Gaming",
+  "Clothing",
+  "Footwear",
+  "Accessories",
+  "Health",
+  "Stationery",
+  "Office",
+  "Toys",
+  "Food",
+  "Snacks",
+  "Beverages",
+  "Cleaning",
+  "Home",
+  "Automotive",
+  "Tools",
+  "Travel",
+  "Books",
+  "Skincare",
+  "Haircare",
+  "Makeup",
+  "Cookware",
+  "Bakeware",
+  "Dining",
+  "Coffee & Tea",
+  "Pantry",
+  "Storage",
+  "Organization",
+  "Bedding",
+  "Bath",
+  "Lighting",
+  "Furniture",
+  "Decor",
+  "Laundry",
+  "Hardware",
+  "Camping",
+  "Cycling",
+  "Swimming",
+  "Computers",
+  "Mobile",
+  "Photography",
+  "Smart Home",
+  "Jewelry",
+  "Watches",
+  "Bags",
+  "Crafts",
+  "Music",
+  "Board Games",
+];
 
-    function AvatarPfp({ character, className = "h-28 w-28 sm:h-36 sm:w-36" }) {
-      const skin = "#f8c9a8";
-      const ink = "#171714";
-      return (
-        <div
-          className={`overflow-hidden rounded-full bg-[#f5df78] shadow-lg ring-2 ring-[#eab308]/40 ${className}`}
-        >
-          <svg viewBox="0 0 16 15" className="h-full w-full" shapeRendering="crispEdges">
-            {/* Bear ears if bear character */}
-            {character.bear && (
-              <>
-                <rect x="2" y="1" width="3" height="3" fill={ink} />
-                <rect x="3" y="2" width="1" height="1" fill="#a16207" />
-                <rect x="11" y="1" width="3" height="3" fill={ink} />
-                <rect x="12" y="2" width="1" height="1" fill="#a16207" />
-              </>
-            )}
-
-            {/* Hair / Hood top */}
-            <rect x="4" y="2" width="8" height="1" fill={ink} />
-            <rect x="3" y="3" width="10" height="2" fill={character.hair} />
-            <rect x="3" y="3" width="1" height="7" fill={ink} />
-            <rect x="12" y="3" width="1" height="7" fill={ink} />
-
-            {/* Bear nose/ear detail */}
-            {character.bear && (
-              <>
-                <rect x="7" y="3" width="2" height="1" fill={ink} />
-                <rect x="7" y="4" width="2" height="1" fill="#451a03" />
-              </>
-            )}
-
-            {/* Face */}
-            <rect x="4" y="5" width="8" height="5" fill={skin} />
-            <rect x="2" y="6" width="1" height="3" fill={ink} />
-            <rect x="3" y="6" width="1" height="3" fill={skin} />
-            <rect x="13" y="6" width="1" height="3" fill={ink} />
-            <rect x="12" y="6" width="1" height="3" fill={skin} />
-
-            {/* Fringe / bangs */}
-            {!character.bear && (
-              <>
-                <rect x="4" y="4" width="8" height="1" fill={character.hair} />
-                <rect x={character.bangShift ? 9 : 8} y="5" width="1" height="1" fill={character.hair} />
-              </>
-            )}
-
-            {/* Eyes */}
-            <rect x="5" y="7" width="1" height="2" fill={ink} />
-            <rect x="10" y="7" width="1" height="2" fill={ink} />
-
-            {/* Smile */}
-            <rect x="6" y="9" width="1" height="1" fill={ink} />
-            <rect x="7" y="10" width="2" height="1" fill={ink} />
-            <rect x="9" y="9" width="1" height="1" fill={ink} />
-
-            {/* Chin / Neck */}
-            <rect x="4" y="10" width="8" height="1" fill={ink} />
-            <rect x="6" y="11" width="4" height="1" fill={skin} />
-
-            {/* Shirt / Shoulders */}
-            <rect x="4" y="12" width="8" height="1" fill={ink} />
-            <rect x="2" y="13" width="12" height="2" fill={character.shirt} />
-            <rect x="2" y="13" width="1" height="2" fill={ink} />
-            <rect x="13" y="13" width="1" height="2" fill={ink} />
-            <rect x="7" y="12" width="2" height="1" fill={skin} />
-          </svg>
-        </div>
-      );
-    }
-
-    function BrandHeader({ prefixText }) {
-      return (
-        <header className="leading-tight">
-          <p className="text-lg font-medium text-white sm:text-xl">{prefixText}</p>
-          <p className="font-pixel mt-1 text-xl text-[#f5d000] sm:text-2xl">ALPHA PACK</p>
-          <p className="mt-0.5 text-lg font-medium text-white sm:text-xl">shopping experience</p>
-        </header>
-      );
-    }
-
-    function amazonSearchUrl(productName) {
-      return `https://www.amazon.in/s?k=${encodeURIComponent(productName.trim())}`;
-    }
-
-    function shuffled(arr) {
-      const a = [...arr];
+    function pickSeedTags(count = 9) {
+      const a = [...TAGS];
       for (let i = a.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [a[i], a[j]] = [a[j], a[i]];
       }
-      return a;
-    }
-
-    function pickRoot(candidates) {
-      const withPhoto = candidates.filter((c) => c.image);
-      const noPhoto = candidates.filter((c) => c.image === null);
-      return [...withPhoto, ...noPhoto].slice(0, 9);
-    }
-
-    function makeRootScreen() {
-      const candidates = shuffled(POOL).slice(0, 16).map((p) => ({
-        ...p,
-        image: !USE_PHOTOS
-          ? null
-          : p.name in IMAGE_CACHE
-            ? IMAGE_CACHE[p.name]
-            : undefined,
-      }));
-      const ready = candidates.every((c) => c.image !== undefined);
-      return {
-        path: [],
-        rejected: [],
-        rootId: Math.random().toString(36).slice(2),
-        candidates,
-        items: ready ? pickRoot(candidates) : candidates.slice(0, 9),
-      };
-    }
-
-    async function fillRootImages(candidates, onDone) {
-      const missing = candidates.filter((c) => !(c.name in IMAGE_CACHE));
-      const fetched = {};
-      if (missing.length) {
-        try {
-          const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 20000);
-          const r = await fetch("/api/images", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ queries: missing.map((c) => c.name) }),
-            signal: ctrl.signal,
-          });
-          clearTimeout(timer);
-          const data = await r.json();
-          if (!r.ok) throw new Error("bad response");
-          missing.forEach((c, idx) => { fetched[c.name] = data.images?.[idx] ?? null; });
-        } catch {
-          // Not cached on failure
-        }
-      }
-      Object.assign(IMAGE_CACHE, fetched);
-      onDone(candidates.map((c) => ({
-        ...c,
-        image: c.name in IMAGE_CACHE ? IMAGE_CACHE[c.name] : null,
-      })));
+      return a.slice(0, count);
     }
 
     function mergeRejected(list) {
@@ -251,13 +301,36 @@
       return [...seen.values()].slice(-200);
     }
 
-    async function fetchItems(path, rejected) {
+    function normalizeText(s) {
+      return (s || "").trim().toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ");
+    }
+
+    function matchesTarget(item, target) {
+      if (!item || !target) return false;
+      const itemName = normalizeText(item.name);
+      const itemSearch = normalizeText(item.search);
+      const targetName = normalizeText(target.name);
+      const targetSearch = normalizeText(target.search);
+      return (
+        itemName === targetName ||
+        (itemSearch && targetSearch && itemSearch === targetSearch) ||
+        itemName === targetSearch ||
+        itemSearch === targetName
+      );
+    }
+
+    function amazonSearchUrl(search) {
+      const base = `https://${AMAZON_DOMAIN}/s?k=${encodeURIComponent(search)}`;
+      return AMAZON_TAG ? `${base}&tag=${encodeURIComponent(AMAZON_TAG)}` : base;
+    }
+
+    async function callGenerateApi(payload) {
       let r;
       try {
         r = await fetch("/api/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ path, rejected }),
+          body: JSON.stringify(payload),
         });
       } catch {
         throw new Error("Couldn't reach the server. Check your connection and retry.");
@@ -270,105 +343,236 @@
             : data.error || `Request failed (${r.status}).`
         );
       }
+      return data;
+    }
+
+    async function fetchRootScreen() {
+      const seedTags = pickSeedTags(9);
+      const targetTag = seedTags[Math.floor(Math.random() * seedTags.length)];
+      return callGenerateApi({ mode: "root", seedTags, targetTag });
+    }
+
+    async function fetchDrillItems(path, rejected, currentTags, targetName) {
+      const data = await callGenerateApi({
+        path,
+        rejected,
+        currentTags,
+        target: targetName,
+      });
       return data.items;
     }
 
-    function Tile({ item, selecting, disabled, onClick }) {
+    function CustomerAvatar({ avatarIndex, sizeClass, nameClass = "text-sm sm:text-base" }) {
       const [broken, setBroken] = useState(false);
+      const safeIndex = ((avatarIndex % TOTAL_AVATARS) + TOTAL_AVATARS) % TOTAL_AVATARS;
+      const name = AVATAR_NAMES[safeIndex];
+      const col = safeIndex % SHEET_COLS;
+      const row = Math.floor(safeIndex / SHEET_COLS);
+
+      return (
+        <div className="flex flex-col items-center gap-2">
+          <span className={`font-pixel tracking-wider text-[var(--accent-yellow)] ${nameClass}`}>
+            {name}
+          </span>
+          <div
+            role="img"
+            aria-label={`${name}'s avatar`}
+            className={`avatar-frame relative shrink-0 overflow-hidden rounded-full border-4 border-[var(--pill-border)] shadow-xl ${sizeClass}`}
+          >
+            {!broken ? (
+              <img
+                src={SHEET_URL}
+                alt=""
+                aria-hidden="true"
+                onError={() => setBroken(true)}
+                className="avatar-sheet-img"
+                style={{
+                  width: `${SHEET_COLS * 100}%`,
+                  height: `${SHEET_ROWS * 100}%`,
+                  left: `-${col * 100}%`,
+                  top: `-${row * 100}%`,
+                }}
+              />
+            ) : (
+              <span
+                className="flex h-full w-full items-center justify-center font-pixel text-2xl text-[var(--text-dark)]"
+                aria-hidden="true"
+              >
+                {name[0]}
+              </span>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function BrandHeader({ variant }) {
+      const [svgBroken, setSvgBroken] = useState(false);
+
+      if (variant === "front" && !svgBroken) {
+        return (
+          <div className="svg-brand-crop" aria-label="Welcome to the Alpha Pack shopping experience">
+            <img
+              src="/front_page.svg"
+              alt="Welcome to the Alpha Pack shopping experience"
+              onError={() => setSvgBroken(true)}
+            />
+          </div>
+        );
+      }
+
+      return (
+        <div className="leading-tight">
+          <p className="text-base font-medium text-white sm:text-xl">
+            {variant === "found" ? "the" : "welcome to the"}
+          </p>
+          <p className="font-pixel text-xl tracking-wide text-[var(--accent-yellow)] sm:text-3xl">
+            ALPHA PACK
+          </p>
+          <p className="text-base font-medium text-white sm:text-xl">shopping experience</p>
+        </div>
+      );
+    }
+
+    function Tile({ item, selecting, disabled, onClick }) {
       return (
         <button
+          type="button"
           onClick={onClick}
           disabled={disabled}
-          className={`flex aspect-square flex-col items-center justify-center rounded-[14px] border-2 bg-[#ecc800] p-3 text-center shadow-sm transition disabled:cursor-wait ${
-            selecting
-              ? "border-white ring-4 ring-[#f5d000]/80 hover:scale-[1.02]"
-              : "border-[#f3dc5d] hover:border-white hover:brightness-105"
+          className={`product-tile flex aspect-square flex-col items-center justify-center gap-1 p-1.5 text-center disabled:cursor-wait sm:p-2.5 ${
+            selecting ? "selecting-mode" : ""
           }`}
         >
-          {USE_PHOTOS && item.image && !broken ? (
-            <img
-              src={item.image}
-              alt={item.name}
-              loading="lazy"
-              onError={() => setBroken(true)}
-              className="mb-1.5 h-12 w-12 rounded-md object-cover sm:h-14 sm:w-14"
-            />
-          ) : (
-            <span className="mb-1 text-2xl sm:text-3xl" aria-hidden="true">
-              {item.emoji}
-            </span>
-          )}
-          <span className="text-xs font-semibold uppercase tracking-wide text-[#171714] sm:text-sm">
+          <span className="text-2xl leading-none sm:text-3xl" aria-hidden="true">
+            {item.emoji}
+          </span>
+          <span className="line-clamp-2 text-[11px] font-extrabold uppercase leading-tight tracking-wide text-[var(--text-dark)] sm:text-xs">
             {item.name}
           </span>
         </button>
       );
     }
 
+    function PlaceholderGrid() {
+      return (
+        <div className="grid max-w-[360px] grid-cols-3 gap-2 sm:max-w-[440px] sm:gap-3" aria-hidden="true">
+          {Array.from({ length: 9 }).map((_, i) => (
+            <div
+              key={i}
+              className="product-tile aspect-square animate-pulse opacity-40"
+            />
+          ))}
+        </div>
+      );
+    }
+
     function App() {
-      const [current, setCurrent] = useState(makeRootScreen);
+      // Cycles: Joe -> Adhitha -> Merin -> Bharath -> Dakshita -> Melwin
+      const [avatarIndex, setAvatarIndex] = useState(0);
+      const [target, setTarget] = useState(null); // { name, emoji, tags, search }
+      const [current, setCurrent] = useState({ path: [], rejected: [], currentTags: [], items: [] });
       const [history, setHistory] = useState([]);
-      const [loading, setLoading] = useState(false);
+      const [loading, setLoading] = useState(true);
       const [error, setError] = useState(null);
+      const [mismatchMsg, setMismatchMsg] = useState(null);
       const [selecting, setSelecting] = useState(false);
       const [result, setResult] = useState(null);
-      const [avatarIndex, setAvatarIndex] = useState(0);
 
-      function refreshRootImages(candidates, rootId) {
-        if (!USE_PHOTOS) return;
-        fillRootImages(candidates, (withImages) => {
-          setCurrent((c) =>
-            c.path.length === 0 && c.rootId === rootId
-              ? { ...c, items: pickRoot(withImages), candidates: withImages }
-              : c
-          );
-        });
+      const customerName = AVATAR_NAMES[avatarIndex];
+
+      // Load a fresh root screen.
+      // When assignNewTarget is true (initial load & Next customer), assigns a brand-new random product.
+      // Swaps avatar & target ONLY after the load succeeds.
+      async function loadRoot({ nextAvatarIndex = null, assignNewTarget = true } = {}) {
+        setLoading(true);
+        setError(null);
+        setMismatchMsg(null);
+        try {
+          const data = await fetchRootScreen();
+          if (nextAvatarIndex !== null) {
+            setAvatarIndex(nextAvatarIndex);
+          }
+          if (assignNewTarget && data.target) {
+            setTarget(data.target);
+          }
+          setCurrent({ path: [], rejected: [], currentTags: [], items: data.items });
+          setHistory([]);
+          setSelecting(false);
+          setResult(null);
+        } catch (e) {
+          setError({
+            message: e.message,
+            retry: () => loadRoot({ nextAvatarIndex, assignNewTarget }),
+          });
+        } finally {
+          setLoading(false);
+        }
       }
 
       useEffect(() => {
-        refreshRootImages(current.candidates, current.rootId);
+        loadRoot({ nextAvatarIndex: null, assignNewTarget: true });
       }, []);
 
       function pathFor(item) {
         return current.path.length === 0
-          ? [item.category, item.name]
+          ? [item.tags[0], item.name]
           : [...current.path, item.name];
       }
 
-      async function move(path, rejected) {
+      async function move(path, rejected, currentTags) {
         if (loading) return;
         setLoading(true);
         setError(null);
+        setMismatchMsg(null);
         try {
-          const items = await fetchItems(path, rejected);
+          const items = await fetchDrillItems(path, rejected, currentTags, target?.name);
           setHistory((h) => [...h, current]);
-          setCurrent({ path, items, rejected });
+          setCurrent({ path, rejected, currentTags, items });
         } catch (e) {
-          setError({ message: e.message, retry: () => move(path, rejected) });
+          setError({ message: e.message, retry: () => move(path, rejected, currentTags) });
         } finally {
           setLoading(false);
         }
       }
 
       function pick(item) {
-        if (loading || item.image === undefined) return;
+        if (loading) return;
         const path = pathFor(item);
         if (selecting) {
-          setResult({ name: item.name, emoji: item.emoji, image: item.image, path });
+          if (target && !matchesTarget(item, target)) {
+            setMismatchMsg(
+              `Not quite! That's "${item.name}" — ${customerName} is looking for "${target.name}". Keep searching!`
+            );
+            setSelecting(false);
+            return;
+          }
+          setMismatchMsg(null);
+          setResult({
+            name: item.name,
+            emoji: item.emoji,
+            tags: item.tags || [],
+            search: item.search || item.name,
+            path,
+          });
           setSelecting(false);
+          setError(null);
           return;
         }
         if (path.length > 10) {
-          setError({ message: "This is as deep as the finder goes. Tap FOUND or START OVER.", retry: null });
+          setError({
+            message: "This is as deep as the finder goes. Try Back, None of these, or Start over.",
+            retry: null,
+          });
           return;
         }
-        move(path, []);
+        move(path, [], item.tags || []);
       }
 
       function none() {
         if (loading || current.path.length === 0 || selecting) return;
         const shown = current.items.map((i) => i.name);
-        move(current.path, mergeRejected([...current.rejected, ...shown]));
+        move(current.path, mergeRejected([...current.rejected, ...shown]), current.currentTags);
       }
 
       function back() {
@@ -377,177 +581,332 @@
         setCurrent(prev);
         setHistory(history.slice(0, -1));
         setError(null);
-        if (prev.path.length === 0) refreshRootImages(prev.candidates, prev.rootId);
+        setMismatchMsg(null);
       }
 
       function toggleFound() {
-        if (loading) return;
+        if (loading || current.items.length === 0) return;
         setSelecting((s) => !s);
         setError(null);
+        setMismatchMsg(null);
       }
 
       function startOver() {
         if (loading) return;
-        const screen = makeRootScreen();
-        setCurrent(screen);
-        setHistory([]);
-        setError(null);
-        setSelecting(false);
-        setResult(null);
-        refreshRootImages(screen.candidates, screen.rootId);
+        // Keep the same customer and their requested target product
+        loadRoot({ nextAvatarIndex: null, assignNewTarget: false });
       }
 
       function nextCustomer() {
-        setAvatarIndex((idx) => (idx + 1) % CHARACTERS.length);
-        startOver();
+        if (loading) return;
+        const nextIdx = (avatarIndex + 1) % TOTAL_AVATARS;
+        loadRoot({ nextAvatarIndex: nextIdx, assignNewTarget: true });
       }
 
+      const crumbs = result ? result.path : current.path;
+
+      // =======================================================================
+      // Found Screen
+      // =======================================================================
       if (result) {
         return (
-          <main className="found-bg relative flex min-h-screen flex-col justify-between px-6 py-8 sm:px-10 sm:py-10">
-            <div>
-              <BrandHeader prefixText="the" />
-            </div>
+          <main className="bg-found-screen flex min-h-screen flex-col justify-between px-4 py-6 sm:px-10 sm:py-8">
+            <div className="mx-auto w-full max-w-6xl">
+              <header className="flex items-start justify-between gap-4">
+                <BrandHeader variant="found" />
+                <CustomerAvatar
+                  avatarIndex={avatarIndex}
+                  sizeClass="h-20 w-20 sm:h-28 sm:w-28"
+                  nameClass="text-sm sm:text-lg"
+                />
+              </header>
 
-            <div className="my-auto flex flex-col items-center text-center py-10">
-              <h1 className="font-pixel text-3xl text-[#f5d000] drop-shadow sm:text-5xl">
-                FOUND!
-              </h1>
-              <p className="mt-4 text-xl font-medium text-white sm:text-2xl">
-                {result.name}
-              </p>
-
-              <a
-                href={amazonSearchUrl(result.name)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-8 inline-flex flex-col items-center justify-center rounded-xl bg-[#1a1a17] px-8 py-4 text-sm font-bold uppercase tracking-wider text-white shadow-lg transition hover:bg-black"
-              >
-                <span>PURCHASE</span>
-                <span>PRODUCT</span>
-              </a>
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                onClick={nextCustomer}
-                className="font-pixel -mr-6 rounded-l-2xl border-2 border-r-0 border-[#f5d000] bg-[#171714] px-6 py-3.5 text-left text-xs leading-relaxed text-[#f5d000] shadow-lg transition hover:bg-[#24241f] sm:-mr-10 sm:px-8 sm:py-4 sm:text-sm"
-              >
-                <span>NEXT</span>
-                <span className="ml-6">&gt;&gt;</span>
-                <br />
-                <span>CUSTOMER</span>
-              </button>
-            </div>
-          </main>
-        );
-      }
-
-      const activeCharacter = CHARACTERS[avatarIndex];
-
-      return (
-        <main className="front-bg min-h-screen px-5 py-7 sm:px-10 sm:py-9">
-          <div className="mx-auto max-w-5xl">
-            <div className="flex items-start justify-between gap-4">
-              <BrandHeader prefixText="welcome to the" />
-
-              <button
-                type="button"
-                onClick={() => setAvatarIndex((idx) => (idx + 1) % CHARACTERS.length)}
-                title="Switch character avatar"
-                aria-label="Switch character avatar"
-                className="shrink-0 rounded-full focus:outline-none focus:ring-2 focus:ring-[#f5d000]"
-              >
-                <AvatarPfp character={activeCharacter} />
-              </button>
-            </div>
-
-            <div className="mt-6 max-w-md sm:mt-8">
-              <div className="mb-4 flex items-center gap-2.5">
-                <button
-                  onClick={startOver}
-                  disabled={loading}
-                  className="rounded-full border border-[#c7a900] bg-[#1e1e1a] px-4 py-1.5 text-xs font-medium uppercase tracking-wider text-white transition hover:border-[#f5d000] disabled:opacity-40"
-                >
-                  START OVER
-                </button>
-                <button
-                  onClick={back}
-                  disabled={loading || history.length === 0 || selecting}
-                  aria-label="Back"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#c7a900] bg-[#1e1e1a] text-sm font-bold text-[#f5d000] transition hover:border-[#f5d000] disabled:opacity-40"
-                >
-                  &lt;
-                </button>
-                <button
-                  onClick={toggleFound}
-                  disabled={loading}
-                  className={`rounded-full border px-4 py-1.5 text-xs font-medium uppercase tracking-wider transition disabled:opacity-40 ${
-                    selecting
-                      ? "border-white bg-[#f5d000] text-[#171714]"
-                      : "border-[#c7a900] bg-[#1e1e1a] text-white hover:border-[#f5d000]"
-                  }`}
-                >
-                  {selecting ? "CANCEL" : "FOUND"}
-                </button>
-                {current.path.length > 0 && (
-                  <button
-                    onClick={none}
-                    disabled={loading || selecting}
-                    className="rounded-full border border-[#716414] bg-[#1e1e1a] px-3.5 py-1.5 text-xs font-medium text-stone-300 transition hover:border-[#c7a900] hover:text-white disabled:opacity-40"
-                  >
-                    None of these
-                  </button>
-                )}
-              </div>
-
-              {selecting && (
-                <p className="mb-3 text-sm font-medium text-[#f5d000]">
-                  Tap the product you found.
-                </p>
-              )}
+              <nav aria-label="Breadcrumb" className="mt-4 flex flex-wrap items-center gap-1.5 text-xs text-white/80 sm:text-sm">
+                <span>All</span>
+                {crumbs.map((p, i) => (
+                  <span key={i} className="flex items-center gap-1.5">
+                    <span aria-hidden="true">›</span>
+                    <span className={i === crumbs.length - 1 ? "font-semibold text-[var(--accent-yellow)]" : ""}>
+                      {p}
+                    </span>
+                  </span>
+                ))}
+              </nav>
 
               {error && (
                 <div
                   role="alert"
-                  className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-red-400/50 bg-red-950/70 px-3 py-2 text-xs text-red-200"
+                  className="mx-auto mt-4 flex max-w-xl items-center justify-between gap-3 rounded-xl border border-red-300/60 bg-red-950/80 px-4 py-3 text-sm text-red-100"
                 >
                   <span>{error.message}</span>
-                  <div className="flex shrink-0 gap-1.5">
+                  <div className="flex shrink-0 gap-2">
                     {error.retry && (
-                      <button
-                        onClick={error.retry}
-                        disabled={loading}
-                        className="rounded border border-red-300/40 px-2 py-0.5 text-white hover:bg-red-900"
-                      >
+                      <button type="button" onClick={error.retry} disabled={loading} className="pill-btn px-3 py-1 text-xs">
                         Retry
                       </button>
                     )}
-                    <button
-                      onClick={() => setError(null)}
-                      className="rounded border border-red-300/40 px-2 py-0.5 text-white hover:bg-red-900"
-                    >
+                    <button type="button" onClick={() => setError(null)} className="pill-btn px-3 py-1 text-xs">
                       Dismiss
                     </button>
                   </div>
                 </div>
               )}
 
-              <div className={`grid grid-cols-3 gap-2.5 sm:gap-3 ${loading ? "pointer-events-none opacity-50" : ""}`}>
-                {current.items.map((item, i) => (
-                  <Tile
-                    key={`${i}-${item.name}`}
-                    item={item}
-                    selecting={selecting}
-                    disabled={loading || item.image === undefined}
-                    onClick={() => pick(item)}
-                  />
-                ))}
-              </div>
+              <section className="mx-auto mt-8 flex max-w-xl flex-col items-center text-center sm:mt-12">
+                <h1 className="font-pixel text-4xl tracking-wider text-[var(--accent-yellow)] drop-shadow sm:text-6xl">
+                  FOUND!
+                </h1>
 
-              {loading && (
-                <p className="mt-3 text-xs text-stone-400">Loading…</p>
-              )}
+                <div className="mt-6 text-7xl leading-none sm:text-8xl" aria-hidden="true">
+                  {result.emoji}
+                </div>
+
+                <h2 className="mt-4 text-2xl font-bold text-white sm:text-4xl">{result.name}</h2>
+
+                {result.tags.length > 0 && (
+                  <ul className="mt-4 flex flex-wrap justify-center gap-2" aria-label="Product tags">
+                    {result.tags.map((tag) => (
+                      <li
+                        key={tag}
+                        className="rounded-full border border-white/40 bg-black/35 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm"
+                      >
+                        {tag}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <a
+                  href={amazonSearchUrl(result.search)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="dark-cta-btn mt-8 inline-flex min-w-[240px] flex-col items-center justify-center px-8 py-4 text-center text-base font-extrabold uppercase tracking-wider shadow-lg sm:min-w-[300px] sm:py-5 sm:text-lg"
+                >
+                  Buy on Amazon
+                </a>
+
+                <p className="mt-3 max-w-md text-xs font-medium text-[#1C1A1A] sm:text-sm">
+                  Opens Amazon search results. Prices and availability are on Amazon.
+                </p>
+
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setResult(null)}
+                    className="pill-btn border-[#1C1A1A] bg-[#1C1A1A]/80 px-5 py-2 text-xs text-white sm:text-sm"
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="button"
+                    onClick={startOver}
+                    disabled={loading}
+                    className="pill-btn border-[#1C1A1A] bg-[#1C1A1A]/80 px-5 py-2 text-xs text-white sm:text-sm"
+                  >
+                    Start over
+                  </button>
+                </div>
+              </section>
+            </div>
+
+            <div className="mx-auto mt-10 flex w-full max-w-6xl justify-end">
+              <button
+                type="button"
+                onClick={nextCustomer}
+                disabled={loading}
+                className="next-customer-btn flex items-center gap-4 px-5 py-3 text-left text-base leading-tight shadow-lg sm:px-7 sm:py-4 sm:text-xl"
+              >
+                <span>
+                  NEXT
+                  <br />
+                  CUSTOMER
+                </span>
+                <span aria-hidden="true" className="text-xl sm:text-2xl">
+                  &gt;&gt;
+                </span>
+              </button>
+            </div>
+          </main>
+        );
+      }
+
+      // =======================================================================
+      // Front Screen
+      // =======================================================================
+      return (
+        <main className="bg-front-screen min-h-screen px-4 pt-5 pb-24 sm:px-10 sm:pt-8 sm:pb-28">
+          <div className="mx-auto max-w-6xl">
+            <header className="flex items-start justify-between gap-4">
+              <BrandHeader variant="front" />
+              <div className="lg:hidden">
+                <CustomerAvatar
+                  avatarIndex={avatarIndex}
+                  sizeClass="h-20 w-20 sm:h-24 sm:w-24"
+                  nameClass="text-xs sm:text-sm"
+                />
+              </div>
+            </header>
+
+            <div className="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+              <section className="lg:col-span-7">
+                <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1.5 text-xs text-stone-300 sm:text-sm">
+                  <span>All</span>
+                  {crumbs.map((p, i) => (
+                    <span key={i} className="flex items-center gap-1.5">
+                      <span aria-hidden="true">›</span>
+                      <span className={i === crumbs.length - 1 ? "font-semibold text-[var(--accent-yellow)]" : ""}>
+                        {p}
+                      </span>
+                    </span>
+                  ))}
+                </nav>
+
+                <div className="mb-4 flex flex-wrap items-center gap-2 sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={startOver}
+                    disabled={loading}
+                    className="pill-btn px-4 py-2 text-xs sm:text-sm"
+                  >
+                    Start over
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={back}
+                    disabled={loading || history.length === 0 || selecting}
+                    aria-label="Back"
+                    title="Back"
+                    className="pill-btn inline-flex h-9 w-9 items-center justify-center bg-white/15 text-base text-[var(--pill-border)] sm:h-10 sm:w-10"
+                  >
+                    <span aria-hidden="true">‹</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={toggleFound}
+                    disabled={loading || current.items.length === 0}
+                    className={`pill-btn px-4 py-2 text-xs sm:text-sm ${selecting ? "active" : ""}`}
+                  >
+                    {selecting ? "Cancel" : "Found it"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={none}
+                    disabled={loading || current.path.length === 0 || selecting}
+                    className="pill-btn px-4 py-2 text-xs sm:text-sm"
+                  >
+                    None of these
+                  </button>
+                </div>
+
+                {selecting && (
+                  <p
+                    role="status"
+                    className="mb-3 max-w-[440px] rounded-lg border border-[var(--pill-border)] bg-yellow-400/15 px-3 py-2 text-sm font-semibold text-[var(--accent-yellow)]"
+                  >
+                    Tap "{target ? target.name : "the product"}" to mark it as found.
+                  </p>
+                )}
+
+                {mismatchMsg && (
+                  <div
+                    role="alert"
+                    className="mb-4 flex max-w-[440px] items-center justify-between gap-3 rounded-xl border border-amber-400/60 bg-amber-950/80 px-4 py-3 text-sm text-amber-100"
+                  >
+                    <span>{mismatchMsg}</span>
+                    <button
+                      type="button"
+                      onClick={() => setMismatchMsg(null)}
+                      className="pill-btn shrink-0 px-3 py-1 text-xs"
+                    >
+                      OK
+                    </button>
+                  </div>
+                )}
+
+                {error && (
+                  <div
+                    role="alert"
+                    className="mb-4 flex max-w-[440px] flex-wrap items-center justify-between gap-3 rounded-xl border border-red-400/50 bg-red-950/80 px-4 py-3 text-sm text-red-100"
+                  >
+                    <span>{error.message}</span>
+                    <div className="flex shrink-0 gap-2">
+                      {error.retry && (
+                        <button type="button" onClick={error.retry} disabled={loading} className="pill-btn px-3 py-1 text-xs">
+                          Retry
+                        </button>
+                      )}
+                      <button type="button" onClick={() => setError(null)} className="pill-btn px-3 py-1 text-xs">
+                        Dismiss
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="relative">
+                  {current.items.length === 0 ? (
+                    <PlaceholderGrid />
+                  ) : (
+                    <div
+                      aria-busy={loading}
+                      className={`grid max-w-[360px] grid-cols-3 gap-2 transition-opacity sm:max-w-[440px] sm:gap-3 ${
+                        loading ? "pointer-events-none opacity-50" : ""
+                      }`}
+                    >
+                      {current.items.map((item, i) => (
+                        <Tile
+                          key={`${current.path.join("/")}-${i}-${item.name}`}
+                          item={item}
+                          selecting={selecting}
+                          disabled={loading}
+                          onClick={() => pick(item)}
+                        />
+                      ))}
+                    </div>
+                  )}
+
+                  {loading && (
+                    <div
+                      role="status"
+                      className="mt-4 max-w-[440px] text-center font-pixel text-sm tracking-wider text-[var(--accent-yellow)]"
+                    >
+                      Loading…
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              {/* Right Column: Name above Avatar, HELP ME FIND (requested product), Next customer */}
+              <aside className="flex flex-col items-start gap-7 lg:col-span-5 lg:items-center lg:pt-2">
+                <div className="hidden lg:block">
+                  <CustomerAvatar
+                    avatarIndex={avatarIndex}
+                    sizeClass="h-56 w-56 xl:h-64 xl:w-64"
+                    nameClass="text-xl sm:text-2xl"
+                  />
+                </div>
+
+                <div className="w-full max-w-sm text-left lg:text-center">
+                  <h2 className="font-pixel text-2xl leading-snug tracking-wide text-[var(--accent-yellow)] sm:text-3xl">
+                    HELP ME FIND:
+                  </h2>
+                  <p className="mt-1.5 text-xl font-semibold text-white sm:text-2xl">
+                    {target ? `${target.emoji} ${target.name}` : "Loading…"}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={nextCustomer}
+                  disabled={loading}
+                  className="next-customer-btn inline-flex items-center gap-3 px-6 py-3.5 text-sm sm:text-base"
+                >
+                  <span>Next customer</span>
+                  <span aria-hidden="true">&gt;&gt;</span>
+                </button>
+              </aside>
             </div>
           </div>
         </main>
