@@ -186,6 +186,7 @@
     .avatar-sheet-img {
       position: absolute;
       max-width: none;
+      object-fit: fill;
       image-rendering: pixelated;
       pointer-events: none;
       user-select: none;
@@ -196,12 +197,19 @@
   <div id="root"></div>
 
   <script type="text/babel">
-    const { useState, useEffect } = React;
+    const { useState } = React;
 
     // =========================================================================
     // Sprite Sheet & Amazon Configuration
     // =========================================================================
+    // /public/characters.svg is a 542x325 viewBox (3 columns x 2 rows = 6 frames).
     const SHEET_URL = "/characters.svg";
+    const SHEET_FALLBACK_URLS = [
+      SHEET_URL,
+      "/public/characters.svg",
+      "/UserInterfaceSVGs/characters.svg",
+      "/UserInterfaceDesign/characters.svg",
+    ];
     const SHEET_COLS = 3;
     const SHEET_ROWS = 2;
     const FRAME_W = 542 / 3;
@@ -221,78 +229,94 @@
     const AMAZON_TAG = "";
 
     // =========================================================================
-    // 60-Tag Category Vocabulary (3 tags per product, no static pool)
+    // Local Product Pool (root screen & customer target items — no Gemini call)
     // =========================================================================
-    const TAGS = [
-  "Hygiene",
-  "Toiletries",
-  "Personal Care",
-  "Kitchen",
-  "Appliances",
-  "Baby",
-  "Pets",
-  "Garden",
-  "Outdoors",
-  "Fitness",
-  "Sports",
-  "Electronics",
-  "Audio",
-  "Gaming",
-  "Clothing",
-  "Footwear",
-  "Accessories",
-  "Health",
-  "Stationery",
-  "Office",
-  "Toys",
-  "Food",
-  "Snacks",
-  "Beverages",
-  "Cleaning",
-  "Home",
-  "Automotive",
-  "Tools",
-  "Travel",
-  "Books",
-  "Skincare",
-  "Haircare",
-  "Makeup",
-  "Cookware",
-  "Bakeware",
-  "Dining",
-  "Coffee & Tea",
-  "Pantry",
-  "Storage",
-  "Organization",
-  "Bedding",
-  "Bath",
-  "Lighting",
-  "Furniture",
-  "Decor",
-  "Laundry",
-  "Hardware",
-  "Camping",
-  "Cycling",
-  "Swimming",
-  "Computers",
-  "Mobile",
-  "Photography",
-  "Smart Home",
-  "Jewelry",
-  "Watches",
-  "Bags",
-  "Crafts",
-  "Music",
-  "Board Games",
-];
+    const POOL = [
+      { name: "Toothbrush", emoji: "🪥", category: "Personal Care", search: "toothbrush" },
+      { name: "Toothpaste", emoji: "🦷", category: "Personal Care", search: "toothpaste" },
+      { name: "Shampoo", emoji: "🧴", category: "Personal Care", search: "shampoo" },
+      { name: "Bar Soap", emoji: "🧼", category: "Personal Care", search: "bar soap" },
+      { name: "Sunscreen", emoji: "☀️", category: "Personal Care", search: "sunscreen" },
+      { name: "Hair Dryer", emoji: "💨", category: "Personal Care", search: "hair dryer" },
+      { name: "Acoustic Guitar", emoji: "🎸", category: "Music", search: "acoustic guitar" },
+      { name: "Digital Keyboard", emoji: "🎹", category: "Music", search: "digital keyboard" },
+      { name: "Rubber Duck", emoji: "🦆", category: "Toys & Games", search: "rubber duck" },
+      { name: "Jigsaw Puzzle", emoji: "🧩", category: "Toys & Games", search: "jigsaw puzzle" },
+      { name: "Board Game", emoji: "🎲", category: "Toys & Games", search: "board game" },
+      { name: "Coffee Mug", emoji: "☕", category: "Home & Kitchen", search: "coffee mug" },
+      { name: "Frying Pan", emoji: "🍳", category: "Home & Kitchen", search: "frying pan" },
+      { name: "Dish Sponge", emoji: "🧽", category: "Home & Kitchen", search: "dish sponge" },
+      { name: "Laundry Detergent", emoji: "🧺", category: "Home & Kitchen", search: "laundry detergent" },
+      { name: "Olive Oil", emoji: "🫒", category: "Food & Drink", search: "olive oil" },
+      { name: "Oat Cereal", emoji: "🥣", category: "Food & Drink", search: "oat cereal" },
+      { name: "Tomato Ketchup", emoji: "🍅", category: "Food & Drink", search: "tomato ketchup" },
+      { name: "Trail Mix", emoji: "🥜", category: "Food & Drink", search: "trail mix" },
+      { name: "Baby Bottle", emoji: "🍼", category: "Baby", search: "baby bottle" },
+      { name: "Baby Diapers", emoji: "👶", category: "Baby", search: "baby diapers" },
+      { name: "Cat Scratcher", emoji: "🐱", category: "Pets", search: "cat scratcher" },
+      { name: "Dog Leash", emoji: "🦮", category: "Pets", search: "dog leash" },
+      { name: "Dog Bowl", emoji: "🐕", category: "Pets", search: "dog bowl" },
+      { name: "Hand Trowel", emoji: "🌱", category: "Garden", search: "hand trowel" },
+      { name: "Flower Pot", emoji: "🪴", category: "Garden", search: "flower pot" },
+      { name: "Bird Feeder", emoji: "🐦", category: "Garden", search: "bird feeder" },
+      { name: "Hiking Backpack", emoji: "🎒", category: "Sports & Outdoors", search: "hiking backpack" },
+      { name: "Water Bottle", emoji: "💧", category: "Sports & Outdoors", search: "water bottle" },
+      { name: "Yoga Mat", emoji: "🧘", category: "Sports & Outdoors", search: "yoga mat" },
+      { name: "Wireless Earbuds", emoji: "🎧", category: "Electronics", search: "wireless earbuds" },
+      { name: "Phone Charger", emoji: "🔌", category: "Electronics", search: "phone charger" },
+      { name: "Headphones", emoji: "🎧", category: "Electronics", search: "headphones" },
+      { name: "Desk Lamp", emoji: "💡", category: "Office Supplies", search: "desk lamp" },
+      { name: "Spiral Notebook", emoji: "📓", category: "Office Supplies", search: "spiral notebook" },
+      { name: "Gel Pen Set", emoji: "🖊️", category: "Office Supplies", search: "gel pens" },
+      { name: "Running Shoes", emoji: "👟", category: "Clothing", search: "running shoes" },
+      { name: "Wool Socks", emoji: "🧦", category: "Clothing", search: "wool socks" },
+      { name: "Winter Gloves", emoji: "🧤", category: "Clothing", search: "winter gloves" },
+      { name: "Thermometer", emoji: "🌡️", category: "Health & Medicine", search: "thermometer" },
+      { name: "Bandages", emoji: "🩹", category: "Health & Medicine", search: "adhesive bandages" },
+      { name: "Multivitamins", emoji: "💊", category: "Health & Medicine", search: "multivitamins" },
+      { name: "Cookbook", emoji: "📕", category: "Books & Media", search: "cookbook" },
+      { name: "Paperback Novel", emoji: "📖", category: "Books & Media", search: "paperback novel" },
+      { name: "Carry-On Suitcase", emoji: "🧳", category: "Travel & Luggage", search: "carry on suitcase" },
+      { name: "Screwdriver Set", emoji: "🪛", category: "Tools & Hardware", search: "screwdriver set" },
+      { name: "Hammer", emoji: "🔨", category: "Tools & Hardware", search: "hammer" },
+      { name: "Car Air Freshener", emoji: "🚗", category: "Automotive", search: "car air freshener" },
+      { name: "Motor Oil", emoji: "🛢️", category: "Automotive", search: "motor oil" },
+    ];
 
-    function pickSeedTags(count = 9) {
-      const a = [...TAGS];
+    function shuffled(arr) {
+      const a = [...arr];
       for (let i = a.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [a[i], a[j]] = [a[j], a[i]];
       }
-      return a.slice(0, count);
+      return a;
+    }
+
+    function pickRandomTarget(previousTargetName = null) {
+      const candidates = previousTargetName
+        ? POOL.filter((p) => p.name.toLowerCase() !== previousTargetName.toLowerCase())
+        : POOL;
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    // Build a 9-tile root screen from POOL:
+    // - Never puts the target itself on the root screen (so the player navigates to it)
+    // - Includes at least 1 sibling from the target's category so the player has a starting clue
+    function makeRootScreen(target) {
+      const others = POOL.filter((p) => p.name.toLowerCase() !== target.name.toLowerCase());
+      const sameCategory = shuffled(others.filter((p) => p.category === target.category));
+      const differentCategory = shuffled(others.filter((p) => p.category !== target.category));
+
+      const seeded = [];
+      if (sameCategory.length > 0) seeded.push(sameCategory[0]);
+      const rest = shuffled([...sameCategory.slice(1), ...differentCategory]);
+      const items = shuffled([...seeded, ...rest.slice(0, 9 - seeded.length)]);
+
+      return {
+        path: [],
+        rejected: [],
+        items,
+      };
     }
 
     function mergeRejected(list) {
@@ -302,20 +326,43 @@
     }
 
     function normalizeText(s) {
-      return (s || "").trim().toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ");
+      return (s || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, "")
+        .replace(/\s+/g, " ");
     }
 
+    function singularize(s) {
+      return s.endsWith("s") && s.length > 3 ? s.slice(0, -1) : s;
+    }
+
+    function hasWholePhrase(haystack, needle) {
+      if (!haystack || !needle) return false;
+      const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp(`(^|\\s)${escaped}(\\s|$)`).test(haystack);
+    }
+
+    // Ensures the item marked as Found matches the customer's requested product
+    // (exact match, singular/plural match, or narrower variant containing the target name).
     function matchesTarget(item, target) {
       if (!item || !target) return false;
       const itemName = normalizeText(item.name);
-      const itemSearch = normalizeText(item.search);
+      const itemSearch = normalizeText(item.search || item.name);
       const targetName = normalizeText(target.name);
-      const targetSearch = normalizeText(target.search);
+      const targetSearch = normalizeText(target.search || target.name);
+
+      const itemNameS = singularize(itemName);
+      const targetNameS = singularize(targetName);
+
       return (
         itemName === targetName ||
-        (itemSearch && targetSearch && itemSearch === targetSearch) ||
+        itemNameS === targetNameS ||
+        itemSearch === targetSearch ||
         itemName === targetSearch ||
-        itemSearch === targetName
+        itemSearch === targetName ||
+        hasWholePhrase(itemName, targetName) ||
+        hasWholePhrase(itemName, targetNameS)
       );
     }
 
@@ -324,13 +371,14 @@
       return AMAZON_TAG ? `${base}&tag=${encodeURIComponent(AMAZON_TAG)}` : base;
     }
 
-    async function callGenerateApi(payload) {
+    // Calls /api/generate exactly as defined in generatev3.js: { path, rejected }
+    async function fetchItems(path, rejected) {
       let r;
       try {
         r = await fetch("/api/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({ path, rejected }),
         });
       } catch {
         throw new Error("Couldn't reach the server. Check your connection and retry.");
@@ -343,31 +391,16 @@
             : data.error || `Request failed (${r.status}).`
         );
       }
-      return data;
-    }
-
-    async function fetchRootScreen() {
-      const seedTags = pickSeedTags(9);
-      const targetTag = seedTags[Math.floor(Math.random() * seedTags.length)];
-      return callGenerateApi({ mode: "root", seedTags, targetTag });
-    }
-
-    async function fetchDrillItems(path, rejected, currentTags, targetName) {
-      const data = await callGenerateApi({
-        path,
-        rejected,
-        currentTags,
-        target: targetName,
-      });
       return data.items;
     }
 
     function CustomerAvatar({ avatarIndex, sizeClass, nameClass = "text-sm sm:text-base" }) {
-      const [broken, setBroken] = useState(false);
+      const [urlIdx, setUrlIdx] = useState(0);
       const safeIndex = ((avatarIndex % TOTAL_AVATARS) + TOTAL_AVATARS) % TOTAL_AVATARS;
       const name = AVATAR_NAMES[safeIndex];
       const col = safeIndex % SHEET_COLS;
       const row = Math.floor(safeIndex / SHEET_COLS);
+      const currentUrl = SHEET_FALLBACK_URLS[urlIdx];
 
       return (
         <div className="flex flex-col items-center gap-2">
@@ -379,12 +412,12 @@
             aria-label={`${name}'s avatar`}
             className={`avatar-frame relative shrink-0 overflow-hidden rounded-full border-4 border-[var(--pill-border)] shadow-xl ${sizeClass}`}
           >
-            {!broken ? (
+            {currentUrl ? (
               <img
-                src={SHEET_URL}
+                src={currentUrl}
                 alt=""
                 aria-hidden="true"
-                onError={() => setBroken(true)}
+                onError={() => setUrlIdx((i) => i + 1)}
                 className="avatar-sheet-img"
                 style={{
                   width: `${SHEET_COLS * 100}%`,
@@ -454,26 +487,13 @@
       );
     }
 
-    function PlaceholderGrid() {
-      return (
-        <div className="grid max-w-[360px] grid-cols-3 gap-2 sm:max-w-[440px] sm:gap-3" aria-hidden="true">
-          {Array.from({ length: 9 }).map((_, i) => (
-            <div
-              key={i}
-              className="product-tile aspect-square animate-pulse opacity-40"
-            />
-          ))}
-        </div>
-      );
-    }
-
     function App() {
       // Cycles: Joe -> Adhitha -> Merin -> Bharath -> Dakshita -> Melwin
       const [avatarIndex, setAvatarIndex] = useState(0);
-      const [target, setTarget] = useState(null); // { name, emoji, tags, search }
-      const [current, setCurrent] = useState({ path: [], rejected: [], currentTags: [], items: [] });
+      const [target, setTarget] = useState(() => pickRandomTarget());
+      const [current, setCurrent] = useState(() => makeRootScreen(target));
       const [history, setHistory] = useState([]);
-      const [loading, setLoading] = useState(true);
+      const [loading, setLoading] = useState(false);
       const [error, setError] = useState(null);
       const [mismatchMsg, setMismatchMsg] = useState(null);
       const [selecting, setSelecting] = useState(false);
@@ -481,56 +501,23 @@
 
       const customerName = AVATAR_NAMES[avatarIndex];
 
-      // Load a fresh root screen.
-      // When assignNewTarget is true (initial load & Next customer), assigns a brand-new random product.
-      // Swaps avatar & target ONLY after the load succeeds.
-      async function loadRoot({ nextAvatarIndex = null, assignNewTarget = true } = {}) {
-        setLoading(true);
-        setError(null);
-        setMismatchMsg(null);
-        try {
-          const data = await fetchRootScreen();
-          if (nextAvatarIndex !== null) {
-            setAvatarIndex(nextAvatarIndex);
-          }
-          if (assignNewTarget && data.target) {
-            setTarget(data.target);
-          }
-          setCurrent({ path: [], rejected: [], currentTags: [], items: data.items });
-          setHistory([]);
-          setSelecting(false);
-          setResult(null);
-        } catch (e) {
-          setError({
-            message: e.message,
-            retry: () => loadRoot({ nextAvatarIndex, assignNewTarget }),
-          });
-        } finally {
-          setLoading(false);
-        }
-      }
-
-      useEffect(() => {
-        loadRoot({ nextAvatarIndex: null, assignNewTarget: true });
-      }, []);
-
       function pathFor(item) {
         return current.path.length === 0
-          ? [item.tags[0], item.name]
+          ? [item.category, item.name]
           : [...current.path, item.name];
       }
 
-      async function move(path, rejected, currentTags) {
+      async function move(path, rejected) {
         if (loading) return;
         setLoading(true);
         setError(null);
         setMismatchMsg(null);
         try {
-          const items = await fetchDrillItems(path, rejected, currentTags, target?.name);
+          const items = await fetchItems(path, rejected);
           setHistory((h) => [...h, current]);
-          setCurrent({ path, rejected, currentTags, items });
+          setCurrent({ path, items, rejected });
         } catch (e) {
-          setError({ message: e.message, retry: () => move(path, rejected, currentTags) });
+          setError({ message: e.message, retry: () => move(path, rejected) });
         } finally {
           setLoading(false);
         }
@@ -540,7 +527,7 @@
         if (loading) return;
         const path = pathFor(item);
         if (selecting) {
-          if (target && !matchesTarget(item, target)) {
+          if (!matchesTarget(item, target)) {
             setMismatchMsg(
               `Not quite! That's "${item.name}" — ${customerName} is looking for "${target.name}". Keep searching!`
             );
@@ -551,8 +538,8 @@
           setResult({
             name: item.name,
             emoji: item.emoji,
-            tags: item.tags || [],
             search: item.search || item.name,
+            category: target.category,
             path,
           });
           setSelecting(false);
@@ -566,13 +553,13 @@
           });
           return;
         }
-        move(path, [], item.tags || []);
+        move(path, []);
       }
 
       function none() {
         if (loading || current.path.length === 0 || selecting) return;
         const shown = current.items.map((i) => i.name);
-        move(current.path, mergeRejected([...current.rejected, ...shown]), current.currentTags);
+        move(current.path, mergeRejected([...current.rejected, ...shown]));
       }
 
       function back() {
@@ -585,7 +572,7 @@
       }
 
       function toggleFound() {
-        if (loading || current.items.length === 0) return;
+        if (loading) return;
         setSelecting((s) => !s);
         setError(null);
         setMismatchMsg(null);
@@ -593,14 +580,27 @@
 
       function startOver() {
         if (loading) return;
-        // Keep the same customer and their requested target product
-        loadRoot({ nextAvatarIndex: null, assignNewTarget: false });
+        setCurrent(makeRootScreen(target));
+        setHistory([]);
+        setError(null);
+        setMismatchMsg(null);
+        setSelecting(false);
+        setResult(null);
       }
 
       function nextCustomer() {
         if (loading) return;
         const nextIdx = (avatarIndex + 1) % TOTAL_AVATARS;
-        loadRoot({ nextAvatarIndex: nextIdx, assignNewTarget: true });
+        const nextTarget = pickRandomTarget(target.name);
+        const freshRoot = makeRootScreen(nextTarget);
+        setAvatarIndex(nextIdx);
+        setTarget(nextTarget);
+        setCurrent(freshRoot);
+        setHistory([]);
+        setError(null);
+        setMismatchMsg(null);
+        setSelecting(false);
+        setResult(null);
       }
 
       const crumbs = result ? result.path : current.path;
@@ -633,25 +633,6 @@
                 ))}
               </nav>
 
-              {error && (
-                <div
-                  role="alert"
-                  className="mx-auto mt-4 flex max-w-xl items-center justify-between gap-3 rounded-xl border border-red-300/60 bg-red-950/80 px-4 py-3 text-sm text-red-100"
-                >
-                  <span>{error.message}</span>
-                  <div className="flex shrink-0 gap-2">
-                    {error.retry && (
-                      <button type="button" onClick={error.retry} disabled={loading} className="pill-btn px-3 py-1 text-xs">
-                        Retry
-                      </button>
-                    )}
-                    <button type="button" onClick={() => setError(null)} className="pill-btn px-3 py-1 text-xs">
-                      Dismiss
-                    </button>
-                  </div>
-                </div>
-              )}
-
               <section className="mx-auto mt-8 flex max-w-xl flex-col items-center text-center sm:mt-12">
                 <h1 className="font-pixel text-4xl tracking-wider text-[var(--accent-yellow)] drop-shadow sm:text-6xl">
                   FOUND!
@@ -663,17 +644,10 @@
 
                 <h2 className="mt-4 text-2xl font-bold text-white sm:text-4xl">{result.name}</h2>
 
-                {result.tags.length > 0 && (
-                  <ul className="mt-4 flex flex-wrap justify-center gap-2" aria-label="Product tags">
-                    {result.tags.map((tag) => (
-                      <li
-                        key={tag}
-                        className="rounded-full border border-white/40 bg-black/35 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm"
-                      >
-                        {tag}
-                      </li>
-                    ))}
-                  </ul>
+                {result.category && (
+                  <span className="mt-3 rounded-full border border-white/40 bg-black/35 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+                    {result.category}
+                  </span>
                 )}
 
                 <a
@@ -700,7 +674,6 @@
                   <button
                     type="button"
                     onClick={startOver}
-                    disabled={loading}
                     className="pill-btn border-[#1C1A1A] bg-[#1C1A1A]/80 px-5 py-2 text-xs text-white sm:text-sm"
                   >
                     Start over
@@ -713,7 +686,6 @@
               <button
                 type="button"
                 onClick={nextCustomer}
-                disabled={loading}
                 className="next-customer-btn flex items-center gap-4 px-5 py-3 text-left text-base leading-tight shadow-lg sm:px-7 sm:py-4 sm:text-xl"
               >
                 <span>
@@ -785,7 +757,7 @@
                   <button
                     type="button"
                     onClick={toggleFound}
-                    disabled={loading || current.items.length === 0}
+                    disabled={loading}
                     className={`pill-btn px-4 py-2 text-xs sm:text-sm ${selecting ? "active" : ""}`}
                   >
                     {selecting ? "Cancel" : "Found it"}
@@ -806,7 +778,7 @@
                     role="status"
                     className="mb-3 max-w-[440px] rounded-lg border border-[var(--pill-border)] bg-yellow-400/15 px-3 py-2 text-sm font-semibold text-[var(--accent-yellow)]"
                   >
-                    Tap "{target ? target.name : "the product"}" to mark it as found.
+                    Tap "{target.name}" to mark it as found.
                   </p>
                 )}
 
@@ -846,26 +818,22 @@
                 )}
 
                 <div className="relative">
-                  {current.items.length === 0 ? (
-                    <PlaceholderGrid />
-                  ) : (
-                    <div
-                      aria-busy={loading}
-                      className={`grid max-w-[360px] grid-cols-3 gap-2 transition-opacity sm:max-w-[440px] sm:gap-3 ${
-                        loading ? "pointer-events-none opacity-50" : ""
-                      }`}
-                    >
-                      {current.items.map((item, i) => (
-                        <Tile
-                          key={`${current.path.join("/")}-${i}-${item.name}`}
-                          item={item}
-                          selecting={selecting}
-                          disabled={loading}
-                          onClick={() => pick(item)}
-                        />
-                      ))}
-                    </div>
-                  )}
+                  <div
+                    aria-busy={loading}
+                    className={`grid max-w-[360px] grid-cols-3 gap-2 transition-opacity sm:max-w-[440px] sm:gap-3 ${
+                      loading ? "pointer-events-none opacity-50" : ""
+                    }`}
+                  >
+                    {current.items.map((item, i) => (
+                      <Tile
+                        key={`${current.path.join("/")}-${i}-${item.name}`}
+                        item={item}
+                        selecting={selecting}
+                        disabled={loading}
+                        onClick={() => pick(item)}
+                      />
+                    ))}
+                  </div>
 
                   {loading && (
                     <div
@@ -878,7 +846,7 @@
                 </div>
               </section>
 
-              {/* Right Column: Name above Avatar, HELP ME FIND (requested product), Next customer */}
+              {/* Right Column: Name above Avatar, HELP ME FIND (assigned from POOL), Next customer */}
               <aside className="flex flex-col items-start gap-7 lg:col-span-5 lg:items-center lg:pt-2">
                 <div className="hidden lg:block">
                   <CustomerAvatar
@@ -893,7 +861,7 @@
                     HELP ME FIND:
                   </h2>
                   <p className="mt-1.5 text-xl font-semibold text-white sm:text-2xl">
-                    {target ? `${target.emoji} ${target.name}` : "Loading…"}
+                    {target.emoji} {target.name}
                   </p>
                 </div>
 
