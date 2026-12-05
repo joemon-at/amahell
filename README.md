@@ -1,9 +1,12 @@
-[WEBISTE]
+[WEBSITE]
+
 https://producthell-r7pyhbihl-bobo-3c40.vercel.app/
+
 [DEMO]
+
 https://drive.google.com/file/d/1K4bHvAx_2KPQ8nVb0EjDFuAf4Dl41WGk/view?usp=sharing
 
-OK, so
+[DESCRIPTION]
 
 We want this as inconvenient as possible
 We decided to target a store clerk.
